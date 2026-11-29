@@ -74,9 +74,14 @@ let staticFeed=null,feedTransport='';
 let v2Loader=null,v2Result=null;
 function getV2Loader(){if(!v2Loader)v2Loader=createV2Loader({policy:PROPOSED_POLICY,store:indexedStore(window.indexedDB),location:(window.DJ_CONFIG||{}).feedBase||'',
  decrypt:(e,maxPlaintextBytes)=>decryptPayload(e,priv,myKid,{maxPlaintextBytes})});return v2Loader;}
-async function prepareFeed(){
+async function prepareFeed(g){
  staticFeed=null;v2Result=null;
- v2Result=await getV2Loader().load();staticFeed=v2Result.feed;feedTransport=v2Result.stale?'static v2 cached':'static v2';
+ /* Latest-first: today's online+retail figures paint as soon as the feed is fetched and
+    decrypted; the 60-chunk history hydrate continues in the background and swaps in. */
+ v2Result=await getV2Loader().loadLatestFirst({onHistory:r=>{if(g!==undefined&&g!==bgGen)return;
+  if(r&&r.data&&r.data.snapshot){data=r.data;normBills();sortOrders();applyStk();status='';render();}
+  else if(r&&r.error){status='Older history could not load: '+(r.error.message||'error')+'. Latest figures are live.';render();}}});
+ staticFeed=v2Result.feed;feedTransport=v2Result.stale?'static v2 cached':'static v2';
 }
 async function lastComment(repo,num,back,force=false){
  if(staticFeed&&staticFeed.repo===repo){const row=staticFeed.rows[String(num)];if(!row)throw Error('Static supplementary feed unavailable');return row.body;}
@@ -154,7 +159,9 @@ async function loadStock(g){const repo=(window.DJ_CONFIG||{}).repo;let b=null;
  if(!b||g!==bgGen)return;try{const s2=await decryptPayload(JSON.parse(b),priv,myKid);if(g!==bgGen)return;stk=s2;applyStk();render();}catch(e){}}
 async function load(opts={}){if(DEMO()){loadDemo();return;}if(loadBusy){loadAgain=true;return;}if(DJ_NATIVE&&document.hidden)return;const now=Date.now();if(now-(window.__lastFeedAttempt||0)<60000)return;loadBusy=true;const g=bgGen;window.__lastFeedAttempt=now;window.__lastLoad=now;try{await loadData(g,opts.force===true);if(g===bgGen){await loadStock(g);await loadExp(g);}}finally{loadBusy=false;if(g!==bgGen&&!priv)lockScreen(false);if(loadAgain){loadAgain=false;load();}}}
 function manualRefresh(){return load({force:true})}
-async function loadData(g,force=false){try{status='Updating...';render();try{await prepareFeed();status=v2Result.status||'';}catch(e){status=data?'Feed check failed: '+e.message+'. Showing last saved data with original source times':'No data yet: '+e.message;if(g===bgGen)render();return;}
+async function loadData(g,force=false){try{
+ if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Updating...';if(g===bgGen)render();}}catch(e){/* no usable saved state: normal load below */}}
+ status='Updating...';render();try{await prepareFeed(g);status=v2Result.status||'';}catch(e){status=data?'Feed check failed: '+e.message+'. Showing last saved data with original source times':'No data yet: '+e.message;if(g===bgGen)render();return;}
  if(g!==bgGen)return;const dd=v2Result.data;if(g!==bgGen)return;if(!dd||!dd.snapshot)throw new Error('unexpected payload');data=dd;normBills();if(Array.isArray(data.orders)&&data.orders.some(o=>o&&ordMs(o)!=null)){data.orders=data.orders.map((o,i)=>[o,i]).sort((x,y)=>(ordMs(y[0])==null?-Infinity:ordMs(y[0]))-(ordMs(x[0])==null?-Infinity:ordMs(x[0]))||x[1]-y[1]).map(x=>x[0])}applyStk();}catch(e){if(g!==bgGen)return;status='Could not read update: '+e.message;}render();}
 
 function detailTitle(){const i=detail.indexOf(':'),t=detail.slice(0,i),k=detail.slice(i+1);return t==='bills'?'Retail bills':t==='dc'?k.split('|')[1]+' · '+new Date(k.split('|')[0]+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):t==='o'?'Order '+k:t==='c'?k:t==='s'?k:t==='r'?'Revenue today':t==='rb'?'Bill '+k.split('||')[1]:t==='set'?'Settings':t==='db'?'Bill '+k.split('|')[2]:t==='dy'?(k.split('|')[0]==='r'?'Retail · ':'Online · ')+new Date(k.split('|')[1]+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):k;}
