@@ -6,8 +6,11 @@ const OPTIONAL_REMOVALS=Object.freeze(['eKlKbhWk','xZw9PRCY','NczC6Ww8','yKOhpUF
 // "dad" DRJ device, approval seq 1794318511225, verified against the pinned owner key);
 // ai6ADtGq (21 Nov, owner-signed add of the "My Duo" iPhone, approval seq 1795237430140,
 // verified against the pinned owner key); b4DNM6EB (25 Nov, owner-signed add of the
-// "Anu duo" iPhone, approval seq 1795623441123, verified against the pinned owner key).
-const OPTIONAL_ADDS=Object.freeze(['yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB']);
+// "Anu duo" iPhone, approval seq 1795623441123, verified against the pinned owner key);
+// XNOLNq6B (29 Nov, owner-approved add of the "Uday Duo" Android ops phone
+// com.dressjet.opsapp: approval code pasted by the owner on his verified WhatsApp
+// 29 Nov 2026 5:35 PM IST, expires 6 Dec; pinned-key verification runs at enrollment).
+const OPTIONAL_ADDS=Object.freeze(['yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB','XNOLNq6B']);
 function approvedRoster(kids,p){
  const set=new Set(kids),old=p.requiredKids;
  if(set.size!==kids.length||kids.some(k=>!old.includes(k)&&!OPTIONAL_ADDS.includes(k)))return false;
