@@ -112,6 +112,23 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
   const v=await validateFeed(utf8(latest.raw),policy,latest),decoded=await decodeValidated(v,decrypt,policy,fetcher,location,latest.archiveChunks||{});
   return{data:decoded.data,feed:v.feed,body:v.feed.rows['3'].body,record:latest,stale:true,status:'Feed check failed: '+error.message+'. Showing last saved data with original source times'};
  }};if(acceptedFlight)return acceptedFlight;acceptedFlight=run();try{return await acceptedFlight}finally{acceptedFlight=null}
+ },async loadLatestFirst({onHistory}={}){checkPolicy(policy);const saved=await store.read(policy.repo);
+  /* Latest-first: paint today's figures after the feed fetch + parallel decrypt only. The
+     60-chunk archive hydrate (every per-chunk check, in order) continues in the background;
+     the record with its chunk cache is committed only after the complete verified
+     reconstruction, and the quick paint runs the full manifest checks first. */
+  const bytes=await fetchBounded(resolveEndpoint(policy,location),policy,fetcher),v=await validateFeed(bytes,policy,saved);
+  const [full,slim]=await Promise.all([decrypt(JSON.parse(v.feed.rows['3'].body),policy.maxPlaintextBytes),decrypt(JSON.parse(v.feed.rows['1'].body),policy.maxPlaintextBytes)]);
+  if(!plain(full)||!plain(slim)||JSON.stringify(full)!==JSON.stringify(slim))fail('decrypted variants mismatch');
+  if(!full.archiveTransport){if(!full.snapshot)fail('snapshot missing');const record=stateFrom(v);await store.commit(record);return{data:full,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:'',history:'complete'};}
+  const{a,prefix,suffix}=await archivePre(full,v,policy,location);
+  let quick;try{quick=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(concatBytes([prefix,utf8('[]'),suffix])))}catch{fail('archive reconstruction JSON')}
+  if(!quick.snapshot||!Array.isArray(quick.retail?.priorReadObservations))fail('archive reconstructed shape');
+  (async()=>{try{const decoded=await hydrateArchive(full,v,decrypt,policy,fetcher,location);
+   const record=stateFrom(v);if(decoded.chunks)record.archiveChunks=decoded.chunks;await store.commit(record);
+   try{if(onHistory)onHistory({data:decoded.data,record})}catch{}
+  }catch(e){try{if(onHistory)onHistory({error:e})}catch{}}})();
+  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:stateFrom(v),stale:false,status:'Latest figures. Loading history in the background...',history:'pending'};
  },async loadSaved(){checkPolicy(policy);const latest=await store.read(policy.repo);if(!latest)return null;
   /* Instant-paint path: no network. Same verified pipeline as the stale branch above -
      the saved wire state is rehashed, revalidated and re-decrypted, never trusted blindly. */
@@ -125,12 +142,19 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
 export const ARCHIVE_V1_POLICY=Object.freeze({schema:'djops-retail-archive-v1',maxChunks:64,maxReconstructedBytes:33554432,maxChunkPlaintextBytes:1048576,maxEntries:1024});
 const unbase64=s=>{if(typeof s!=='string'||s.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))fail('archive base64');return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
 function concatBytes(parts){const n=parts.reduce((n,b)=>n+b.length,0),out=new Uint8Array(n);let at=0;for(const b of parts){out.set(b,at);at+=b.length;}return out;}
-export async function hydrateArchive(wrapper,v,decrypt,p,fetcher,location,cached=null){
+/* Manifest checks shared by hydrateArchive and the latest-first quick paint. Runs every
+   lineage/roster/bounds/origin/exact-text check BEFORE any chunk fetch or any paint. */
+async function archivePre(wrapper,v,p,location){
  const a=wrapper.archiveTransport,A=ARCHIVE_V1_POLICY;
  if(!exactKeys(wrapper,['archiveTransport'])||!plain(a)||a.schema!==A.schema||a.path!=='retail.priorReadObservations'||a.generation!==v.generation||a.sid!==v.feed.sid||a.epoch!=='roster-'+await sha256(utf8(a.kids.join(',')))||!approvedRoster(a.kids,p)||new Set(a.kids).size!==a.kids.length||a.kids.join(',')!==a.kids.slice().sort().join(',')||a.kids.join(',')!==JSON.parse(v.feed.rows['3'].body).msgs.map(m=>m.kid).sort().join(','))fail('archive manifest lineage/roster');
  if(!integer(a.fullBytes)||a.fullBytes>A.maxReconstructedBytes||!HEX.test(a.fullSha256)||!Number.isSafeInteger(a.entries)||a.entries<0||a.entries>A.maxEntries||!Array.isArray(a.chunks)||!a.chunks.length||a.chunks.length>A.maxChunks)fail('archive manifest bounds');
  const here=new URL(location);if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath))fail('archive origin');
- if(typeof a.prefix!=='string'||typeof a.suffix!=='string')fail('archive exact text');const prefix=utf8(a.prefix),suffix=utf8(a.suffix);let total=prefix.length+suffix.length+2,count=0,parts=[],saved={},seen=new Set();
+ if(typeof a.prefix!=='string'||typeof a.suffix!=='string')fail('archive exact text');
+ return{a,prefix:utf8(a.prefix),suffix:utf8(a.suffix)};
+}
+export async function hydrateArchive(wrapper,v,decrypt,p,fetcher,location,cached=null){
+ const{a,prefix,suffix}=await archivePre(wrapper,v,p,location),A=ARCHIVE_V1_POLICY;
+ let total=prefix.length+suffix.length+2,count=0,parts=[],saved={},seen=new Set();
  /* Interim speedup: only the network fetch is parallel (bounded to 6). Every path/hash/lineage/decrypt check below still runs per chunk, in order. */
  const prefetched=new Array(a.chunks.length);
  if(cached===null){const n=a.chunks.length,slots=a.chunks.map(()=>{const s={};s.pr=new Promise((res,rej)=>{s.res=res;s.rej=rej});s.pr.catch(()=>{});return s});slots.forEach((s,i)=>{prefetched[i]=s.pr});let next=0;
