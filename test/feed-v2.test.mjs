@@ -4,7 +4,7 @@
 import {readFileSync} from 'node:fs';
 import {webcrypto as wc, createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {PROPOSED_POLICY,createV2Loader,validateFeed,resolveEndpoint,utf8,sha256} from '../feed-v2-loader.mjs';
+import {PROPOSED_POLICY,createV2Loader,validateFeed,resolveEndpoint,utf8,sha256,__setOwnerApprovalKeyForTests} from '../feed-v2-loader.mjs';
 import {setup,unlock,kid,decryptPayload} from '../crypto.js';
 
 const BASE='https://khandpurarsh-sys.github.io/dj-ops/';
@@ -50,7 +50,7 @@ const res=(bytes,{status=200,headers={},url,redirected=false}={})=>({ok:status==
 function net(map,log){return async(url,opts)=>{log&&log.push({url,opts});const v=map[url];if(v===undefined)return res(new Uint8Array(),{status:404,url});if(typeof v==='function')return v(url,opts);return res(typeof v==='string'?utf8(v):v,{url});};}
 function memStore(){let rec=null;return{get rec(){return rec},set rec(v){rec=v},async read(){return rec},async commit(r){if(rec&&(rec.generation>r.generation||(rec.generation===r.generation&&rec.feedSha256!==r.feedSha256)))throw Error('Static v2: concurrent acceptance conflict');rec=r}}}
 const decrypt=(e,max)=>decryptPayload(e,privA,kidA,{maxPlaintextBytes:max});
-const FEEDURL=BASE+'feed-v2.json';
+const FEEDURL=BASE+'feed-v2.json',APPRURL=BASE+'device-approvals.json';
 async function loader(feed,{policy,store=memStore(),fetcher,location=BASE,extra={}}={}){
  const text=typeof feed==='string'?feed:JSON.stringify(feed);
  if(!policy){const j=JSON.parse(text);policy=mk({bootstrapGeneration:j.generation,bootstrapSha256:H(text)});}
@@ -110,6 +110,65 @@ await bad('legacy commentId on row rejected',x=>{x.rows['2'].commentId=5},/legac
 // roster
 {const x=await buildFeed({slimKids:ALLKIDS.filter(k=>k!==ALLKIDS[0]),fullKids:ALLKIDS.filter(k=>k!==ALLKIDS[0])});const Lx=await loader(x);await throws('missing required recipient rejected',()=>Lx.loader.load(),/recipient set/)}
 {const x=await buildFeed({slimKids:[...ALLKIDS,'EVILKID1'],fullKids:[...ALLKIDS,'EVILKID1']});const Lx=await loader(x);await throws('unapproved extra recipient rejected',()=>Lx.loader.load(),/recipient set/)}
+
+// ---- owner-signed device approvals (paste-and-done adds) ----
+const ownPair=await wc.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+const ownJwk=await wc.subtle.exportKey('jwk',ownPair.publicKey);
+__setOwnerApprovalKeyForTests({kty:'EC',crv:'P-256',x:ownJwk.x,y:ownJwk.y});
+const b64u=u=>Buffer.from(u).toString('base64url');
+async function mkCode(over={},signer=ownPair.privateKey){
+ const pay={v:1,scope:'djops-device-approval-v1',app:'com.dressjet.opsapp',action:'add',kid:'NwDv001A',x:'x',y:'y',label:'Test Dev',seq:1795999999999,iat:'2026-11-29T12:00:00Z',exp:'2026-12-06T12:00:00Z',...over};
+ const raw=JSON.stringify(pay); // the signer signs these exact payload bytes
+ const sig=await wc.subtle.sign({name:'ECDSA',hash:'SHA-256'},signer,utf8(raw));
+ return 'djops1.'+b64u(utf8(raw))+'.'+b64u(new Uint8Array(sig));
+}
+const apprFile=codes=>JSON.stringify({version:1,approvals:codes});
+{const code=await mkCode();const kids=[...ALLKIDS,'NwDv001A'].sort();
+ const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:apprFile([code])}});const rr=await Lx.loader.load();
+ t('approvals: valid owner-signed add admits new device',!rr.stale&&Lx.store.rec.approvals===apprFile([code]));}
+{const evil=await wc.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+ const code=await mkCode({},evil.privateKey);const kids=[...ALLKIDS,'NwDv001A'].sort();
+ const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:apprFile([code])}});
+ await throws('approvals: forged signature admits nothing',()=>Lx.loader.load(),/recipient set/);}
+{const code=await mkCode({scope:'djops-other-scope'});const kids=[...ALLKIDS,'NwDv001A'].sort();
+ const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:apprFile([code])}});
+ await throws('approvals: wrong scope admits nothing',()=>Lx.loader.load(),/recipient set/);}
+{const code=await mkCode({action:'pin',kid:'PinKid01'});const kids=[...ALLKIDS,'PinKid01'].sort();
+ const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:apprFile([code])}});
+ await throws('approvals: pin action is not a roster add',()=>Lx.loader.load(),/recipient set/);}
+{const kidsWith=[...ALLKIDS,'yxNJE9dV'].sort();
+ const x=await buildFeed({slimKids:kidsWith,fullKids:kidsWith});
+ const L1=await loader(x);const r1=await L1.loader.load();
+ t('approvals: grandfathered add still valid without a file',!r1.stale);
+ const code=await mkCode({action:'remove',kid:'yxNJE9dV'});
+ const L2=await loader(x,{extra:{[APPRURL]:apprFile([code])}});
+ await throws('approvals: owner-signed removal revokes a grandfathered add',()=>L2.loader.load(),/recipient set/);}
+{const code=await mkCode({kid:'OldDev01',exp:'2020-01-01T00:00:00Z'});const kids=[...ALLKIDS,'OldDev01'].sort();
+ const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:apprFile([code])}});const rr=await Lx.loader.load();
+ t('approvals: expired code still admits (authenticity only; expiry is publisher-side)',!rr.stale);}
+{const addC=await mkCode({kid:'SeqDev01',seq:100}),remC=await mkCode({kid:'SeqDev01',action:'remove',seq:200});
+ const kids=[...ALLKIDS,'SeqDev01'].sort();const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:apprFile([addC,remC])}});
+ await throws('approvals: latest seq wins (remove after add)',()=>Lx.loader.load(),/recipient set/);
+ const readd=await mkCode({kid:'SeqDev01',seq:300});
+ const L2=await loader(x,{extra:{[APPRURL]:apprFile([remC,readd])}});const rr=await L2.loader.load();
+ t('approvals: newer add re-admits after removal',!rr.stale);}
+{const code=await mkCode();const kids=[...ALLKIDS,'NwDv001A'].sort();
+ const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const st=memStore();const L1=await loader(x,{store:st,extra:{[APPRURL]:apprFile([code])}});await L1.loader.load();
+ const ro=await createV2Loader({policy:L1.policy,store:st,fetcher:net({}),location:BASE,decrypt}).load();
+ t('approvals: offline with rolled-back/404 file keeps saved figures via last-good cache',ro.stale&&ro.data.snapshot.revenue===1);
+ const sv=await createV2Loader({policy:L1.policy,store:st,fetcher:net({}),location:BASE,decrypt}).loadSaved();
+ t('approvals: loadSaved validates under cached approvals, no network',sv&&sv.stale&&sv.data.snapshot.revenue===1);}
+{const kids=[...ALLKIDS,'NwDv001A'].sort();const x=await buildFeed({slimKids:kids,fullKids:kids});
+ const Lx=await loader(x,{extra:{[APPRURL]:'{broken json'}});
+ await throws('approvals: malformed file admits nothing',()=>Lx.loader.load(),/recipient set/);}
+
 // decrypt failure does not pin
 {const x=await buildFeed();const st=memStore();const Lx=await loader(x,{store:st});const wrong=createV2Loader({policy:Lx.policy,store:st,fetcher:net({[FEEDURL]:Lx.text}),location:BASE,decrypt:(e,m)=>decryptPayload(e,privA,kidB,{maxPlaintextBytes:m})});
  await throws('undecryptable rejected',()=>wrong.load(),/not encrypted for this phone/);t('nothing pinned on decrypt failure',st.rec===null)}
@@ -121,9 +180,9 @@ await bad('legacy commentId on row rejected',x=>{x.rows['2'].commentId=5},/legac
  const l4=createV2Loader({policy:Lx.policy,store:memStore(),fetcher:net({[FEEDURL]:(u)=>res(utf8(Lx.text),{url:u,headers:{'content-length':'99999999'}})}),location:BASE,decrypt});await throws('declared length over limit rejected',()=>l4.load(),/response length/);}
 // fetch options + no API fallback: only the pinned feed URL is ever requested
 {const log=[],Lx=await loader(f,{fetcher:null});const lg=createV2Loader({policy:Lx.policy,store:memStore(),fetcher:net({[FEEDURL]:Lx.text},log),location:BASE,decrypt});await lg.load();
- t('fetch uses redirect:error, credentials omit, no-store',log.length===1&&log[0].opts.redirect==='error'&&log[0].opts.credentials==='omit'&&log[0].opts.cache==='no-store');
+ t('fetch uses redirect:error, credentials omit, no-store (feed + approvals)',log.length===2&&log.every(x=>x.opts.redirect==='error'&&x.opts.credentials==='omit'&&x.opts.cache==='no-store')&&log.some(x=>x.url===FEEDURL)&&log.some(x=>x.url===APPRURL));
  const log2=[];const l2=createV2Loader({policy:Lx.policy,store:memStore(),fetcher:net({},log2),location:BASE,decrypt});try{await l2.load()}catch{}
- t('failure never touches api.github.com',log2.length===1&&log2.every(x=>x.url.startsWith(BASE)))}
+ t('failure never touches api.github.com',log2.length===2&&log2.every(x=>x.url===FEEDURL||x.url===APPRURL))}
 // stale banner keeps last good
 {const st=memStore(),Lx=await loader(f,{store:st});await Lx.loader.load();
  const lf=createV2Loader({policy:Lx.policy,store:st,fetcher:net({}),location:BASE,decrypt});const rr=await lf.load();
@@ -156,13 +215,13 @@ async function archive({entries=[[1,2],[3]],gen=1,mut=null,wrapMut=null,chunkMut
  t('archive: chunks cached with the accepted record',Object.keys(Lx.store.rec.archiveChunks).length===2);
  // offline: only the cached chunks, no network at all
  const log=[],off=createV2Loader({policy:Lx.policy,store:Lx.store,fetcher:net({},log),location:BASE,decrypt}),ro=await off.load();
- t('archive: offline replay from cached chunks (stale banner, only the feed URL requested)',ro.stale&&ro.data.retail.priorReadObservations.length===3&&log.every(x=>x.url===FEEDURL));
+ t('archive: offline replay from cached chunks (stale banner, only pinned feed+approvals URLs requested)',ro.stale&&ro.data.retail.priorReadObservations.length===3&&log.every(x=>x.url===FEEDURL||x.url===APPRURL));
  // cache with a missing chunk fails closed
  const st2=memStore();st2.rec={...Lx.store.rec,archiveChunks:{}};
  await throws('archive: offline cache missing chunk fails closed',()=>createV2Loader({policy:Lx.policy,store:st2,fetcher:net({}),location:BASE,decrypt}).load(),/offline chunk missing|HTTP 404/);
  // chunk requests are only under the validated base
  const log3=[],l3=createV2Loader({policy:Lx.policy,store:memStore(),fetcher:net({[FEEDURL]:Lx.text,...wire},log3),location:BASE,decrypt});await l3.load();
- t('archive: chunk URLs all under pinned base',log3.length===3&&log3.every(x=>x.url.startsWith(BASE+'feed-v2.json')||x.url.startsWith(BASE+'archives/retail-v1/')));
+ t('archive: chunk URLs all under pinned base',log3.length===4&&log3.every(x=>x.url===FEEDURL||x.url===APPRURL||x.url.startsWith(BASE+'archives/retail-v1/')));
  // wire tampering
  const k=Object.keys(wire)[0],tw={...wire,[k]:wire[k].replace(/.$/,' ')};
  await throws('archive: tampered chunk wire rejected',()=>createV2Loader({policy:Lx.policy,store:memStore(),fetcher:net({[FEEDURL]:Lx.text,...tw}),location:BASE,decrypt}).load(),/wire integrity/);

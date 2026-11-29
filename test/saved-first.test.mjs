@@ -64,7 +64,7 @@ t('loadSaved with empty store returns null',await l.loadSaved()===null);
 // commit via normal load, then saved-first with a dead network
 l=createV2Loader({policy,store,fetcher:onlineFetcher,location:BASE,decrypt});
 const r=await l.load();
-t('normal load commits',!r.stale&&r.data.snapshot.revenue===42&&netCalls===1);
+t('normal load commits',!r.stale&&r.data.snapshot.revenue===42&&netCalls===2); // feed + approvals file
 netCalls=0;
 const l2=createV2Loader({policy,store,fetcher:deadFetcher,location:BASE,decrypt});
 const sv=await l2.loadSaved();

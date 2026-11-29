@@ -80,12 +80,12 @@ const t=(n,ok)=>{if(ok){pass++;console.log('ok:',n)}else{fail++;console.log('FAI
  t('quick paint marks history pending',q.history==='pending'&&/Loading history/.test(q.status));
  t('quick paint has latest figures',q.data.snapshot&&q.data.snapshot.at===ISO);
  t('quick paint has empty history array',Array.isArray(q.data.retail.priorReadObservations)&&q.data.retail.priorReadObservations.length===0);
- t('quick paint fetched only the feed',log.length===1&&log[0].url===FEEDURL);
+ t('quick paint fetched only the pinned feed + approvals',log.length===2&&log.some(x=>x.url===FEEDURL)&&log.some(x=>x.url===BASE+'device-approvals.json')); 
  t('record not committed before hydrate',L.store.rec===null);
  const h=await got;
  t('background hydrate delivers full history',!!h.data&&JSON.stringify(h.data.retail.priorReadObservations)===JSON.stringify(all));
  t('record committed with chunk cache after hydrate',!!L.store.rec&&Object.keys(L.store.rec.archiveChunks||{}).length===2);
- t('chunk fetches stayed under the pinned base',log.slice(1).length===2&&log.slice(1).every(x=>x.url.startsWith(BASE+'archives/retail-v1/')));
+ t('chunk fetches stayed under the pinned base',log.filter(x=>x.url!==FEEDURL&&x.url!==BASE+'device-approvals.json').every(x=>x.url.startsWith(BASE+'archives/retail-v1/'))&&log.filter(x=>x.url.startsWith(BASE+'archives/')).length===2);
 }
 // ---- tampered chunk: quick paint still happens, hydrate reports error, no commit ----
 {
