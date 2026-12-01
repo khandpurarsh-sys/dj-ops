@@ -33,7 +33,7 @@ jobs:
           PY
           cp www/app.js /tmp/app-check.mjs && node --check /tmp/app-check.mjs
           grep -c "normBills(){promoteRetail();" www/app.js
-      - name: No stale first frame (saved paint only after fetch fails)
+      - name: No stale first frame (saved paint after 1.2s if fetch not done)
         run: |
           python3 - <<'PY2'
           p = 'www/app.js'
@@ -42,8 +42,8 @@ jobs:
           assert s.count(a) == 1
           b = "try{await prepareFeed(g);status=v2Result.status||'';}catch(e){status=e&&e.message"
           assert s.count(b) == 1
-          na = "const __saved=async()=>{if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Could not fetch the latest.';if(g===bgGen)render();}}catch(e){}}};"
-          nb = "try{await prepareFeed(g);status=v2Result.status||'';}catch(e){await __saved();status=e&&e.message"
+          na = "const __saved=async()=>{if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(!data&&sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Showing last saved figures while the latest loads.';if(g===bgGen)render();}}catch(e){}}};let __tm=setTimeout(()=>{__saved()},1200);"
+          nb = "try{await prepareFeed(g);clearTimeout(__tm);status=v2Result.status||'';}catch(e){clearTimeout(__tm);await __saved();status=e&&e.message"
           s = s.replace(a, na).replace(b, nb)
           open(p, 'w', encoding='utf-8').write(s)
           PY2
