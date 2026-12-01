@@ -33,6 +33,22 @@ jobs:
           PY
           cp www/app.js /tmp/app-check.mjs && node --check /tmp/app-check.mjs
           grep -c "normBills(){promoteRetail();" www/app.js
+      - name: No stale first frame (saved paint only after fetch fails)
+        run: |
+          python3 - <<'PY2'
+          p = 'www/app.js'
+          s = open(p, encoding='utf-8').read()
+          a = "if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Updating...';if(g===bgGen)render();}}catch(e){/* no usable saved state: normal load below */}}"
+          assert s.count(a) == 1
+          b = "try{await prepareFeed(g);status=v2Result.status||'';}catch(e){status=e&&e.message"
+          assert s.count(b) == 1
+          na = "const __saved=async()=>{if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Could not fetch the latest.';if(g===bgGen)render();}}catch(e){}}};"
+          nb = "try{await prepareFeed(g);status=v2Result.status||'';}catch(e){await __saved();status=e&&e.message"
+          s = s.replace(a, na).replace(b, nb)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY2
+          cp www/app.js /tmp/app-check2.mjs && node --check /tmp/app-check2.mjs
+          grep -c "const __saved=" www/app.js
       - name: Generate iOS project
         run: npx cap add ios
       - name: Deployment target 16.4
