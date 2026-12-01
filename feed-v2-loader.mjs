@@ -80,6 +80,38 @@ export function resolveEndpoint(p,location){
  if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath)||url.origin!==p.origin||url.pathname!==p.basePath+'feed-v2.json')fail('endpoint not pinned');
  return url.href;
 }
+/* Dual-endpoint migration (djops-archive-v2). feed-v2.json stays the v1 feed for deployed
+   clients; a top-level "next" naming exactly V2_ENDPOINT_NAME opts the round into the v2
+   endpoint. Any other value is ignored and the v1 feed hydrates normally. */
+export const V2_ENDPOINT_NAME='feed-archive-v2.json',V2_LINE='djops-archive-v2';
+export function resolveV2Endpoint(p,location){
+ const here=new URL(location),url=new URL(V2_ENDPOINT_NAME,here);
+ if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath)||url.origin!==p.origin||url.pathname!==p.basePath+V2_ENDPOINT_NAME)fail('v2 endpoint not pinned');
+ return url.href;
+}
+function pointerFrom(bytes){try{const j=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return plain(j)&&j.next===V2_ENDPOINT_NAME?V2_ENDPOINT_NAME:null}catch{return null}}
+/* Accepted-state checks for a feed read from the v2 endpoint (validateFeed runs with
+   accepted=null there; this re-imposes anti-rollback, conflict, ancestry and aux
+   monotonicity, line-aware). Flip binding: a client not yet on the v2 line accepts the
+   v2 feed only when its previousV1 deep-equals the ancestry the v1 feed offered in the
+   same round claims and the generations match, anchoring the flip to the exact v1 chain
+   position. The anchor is the current v1 head itself (previousV1 equals the v1 feed's
+   own generation and content hash, verified from the actual v1 bytes), so onboarding
+   still works after the v1 feed freezes: a frozen v1 head plus any newer v2 generation
+   satisfies the binding. A v2-line client keeps normal +1 continuity on its own line.
+   Generation gaps follow stock validateFeed semantics (allowed; roster-signed payloads
+   carry integrity). */
+function acceptedCheckV2(v,saved,v1v){
+ const bound=v1v&&v.generation>=v1v.generation&&exactKeys(v.feed.previousV1,['generation','sha256'])&&HEX.test(v.feed.previousV1.sha256)&&v.feed.previousV1.generation===v1v.generation&&v.feed.previousV1.sha256===v1v.hash;
+ if(!saved){if(!bound)fail('v2 flip binding');return;}
+ if(v.generation<saved.generation)fail('generation rollback');
+ if(v.generation===saved.generation&&v.hash!==saved.feedSha256)fail('generation conflict');
+ if(v.generation>saved.generation){
+  if(saved.line===V2_LINE){if(v.generation===saved.generation+1&&(v.feed.previous?.generation!==saved.generation||v.feed.previous?.sha256!==saved.feedSha256))fail('previous hash mismatch');}
+  else if(!bound)fail('v2 flip binding');
+ }
+ for(const n of ['2','87','88']){const row=v.feed.rows[n],prev=saved.aux?.[n];if(prev&&(row.source.commentId<prev.commentId||(row.source.commentId===prev.commentId&&row.sha256!==prev.sha256)))fail('aux regression/conflict');}
+}
 export async function fetchBounded(url,p,fetcher=fetch){
  const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),p.timeoutMs);let reader;
  try{
@@ -142,7 +174,7 @@ async function decodeValidated(v,decrypt,p,fetcher,location,cached=null,dyn=null
     post-parse size is no cap. */
  const [full,slim]=await Promise.all([decrypt(JSON.parse(v.feed.rows['3'].body),p.maxPlaintextBytes),decrypt(JSON.parse(v.feed.rows['1'].body),p.maxPlaintextBytes)]);
  if(!plain(full)||!plain(slim)||JSON.stringify(full)!==JSON.stringify(slim))fail('decrypted variants mismatch');
- if(full.archiveTransport)return hydrateArchive(full,v,decrypt,p,fetcher,location,cached,dyn);
+ if(full.archiveTransport)return(full.archiveTransport.schema===ARCHIVE_V2_POLICY.schema?hydrateArchiveV2:hydrateArchive)(full,v,decrypt,p,fetcher,location,cached,dyn);
  if(!full.snapshot)fail('snapshot missing');return {data:full,chunks:null};
 }
 export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
@@ -154,11 +186,29 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
  const fetchApprovals=async()=>{let bytes;try{bytes=await fetchBounded(approvalsUrl(),{...policy,maxFeedBytes:APPROVALS_MAX_BYTES},fetcher);}catch{return null;}
   let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return null;}
   const map=await approvalsFromText(text);return map?{map,text}:null;};
+ /* Feed selection for load()/loadLatestFirst(). Without a pointer and without a saved
+    v2-line record the v1 feed is used exactly as before. On the v2 branch any failure
+    falls back to the v1 feed for v1-line clients, and fails into the stale last-good
+    path for v2-line clients (never a line regression). */
+ const selectFeed=async(v1bytes,saved,dyn,decode=true)=>{
+  const onV2=!!(saved&&saved.line===V2_LINE);
+  if(!onV2&&pointerFrom(v1bytes)!==V2_ENDPOINT_NAME){const v=await validateFeed(v1bytes,policy,saved,dyn);return{v,decoded:decode?(await decodeValidated(v,decrypt,policy,fetcher,location,null,dyn)):null,line:null};}
+  try{
+   const v2bytes=await fetchBounded(resolveV2Endpoint(policy,location),policy,fetcher);
+   const v2v=await validateFeed(v2bytes,policy,null,dyn);
+   const v1v=onV2?null:await validateFeed(v1bytes,policy,saved,dyn);
+   acceptedCheckV2(v2v,saved,v1v);
+   return{v:v2v,decoded:decode?(await decodeValidated(v2v,decrypt,policy,fetcher,location,null,dyn)):null,line:V2_LINE};
+  }catch(e){
+   if(onV2)throw e;
+   const v=await validateFeed(v1bytes,policy,saved,dyn);
+   return{v,decoded:decode?(await decodeValidated(v,decrypt,policy,fetcher,location,null,dyn)):null,line:null};
+  }};
  return{async load(){checkPolicy(policy);const saved=await store.read(policy.repo);
  const run=async()=>{let appr=null;try{
   const [bytes,a]=await Promise.all([fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);appr=a;
-  const dyn=appr?appr.map:null,v=await validateFeed(bytes,policy,saved,dyn),decoded=await decodeValidated(v,decrypt,policy,fetcher,location,null,dyn);
-  const record=stateFrom(v);if(decoded.chunks)record.archiveChunks=decoded.chunks;const apText=appr?appr.text:(saved&&saved.approvals);if(apText)record.approvals=apText;await store.commit(record);return{data:decoded.data,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:''};
+  const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn),v=sel.v,decoded=sel.decoded;
+  const record=stateFrom(v);if(sel.line)record.line=sel.line;if(decoded.chunks)record.archiveChunks=decoded.chunks;const apText=appr?appr.text:(saved&&saved.approvals);if(apText)record.approvals=apText;await store.commit(record);return{data:decoded.data,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:''};
  }catch(error){
   const latest=await store.read(policy.repo);if(!latest)throw error;
   /* Cache is rehashed/validated/decrypted, never blindly trusted as JSON. Saved data
@@ -174,19 +224,29 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
      the record with its chunk cache is committed only after the complete verified
      reconstruction, and the quick paint runs the full manifest checks first. */
   const [bytes,appr]=await Promise.all([fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);
-  const dyn=appr?appr.map:null,v=await validateFeed(bytes,policy,saved,dyn);
+  const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
+  const withLine=r=>{if(sel.line)r.line=sel.line;return r;};
   const [full,slim]=await Promise.all([decrypt(JSON.parse(v.feed.rows['3'].body),policy.maxPlaintextBytes),decrypt(JSON.parse(v.feed.rows['1'].body),policy.maxPlaintextBytes)]);
   if(!plain(full)||!plain(slim)||JSON.stringify(full)!==JSON.stringify(slim))fail('decrypted variants mismatch');
   const apText=appr?appr.text:(saved&&saved.approvals);
-  if(!full.archiveTransport){if(!full.snapshot)fail('snapshot missing');const record=stateFrom(v);if(apText)record.approvals=apText;await store.commit(record);return{data:full,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:'',history:'complete'};}
-  const{a,prefix,suffix}=await archivePre(full,v,policy,location,dyn);
-  let quick;try{quick=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(concatBytes([prefix,utf8('[]'),suffix])))}catch{fail('archive reconstruction JSON')}
-  if(!quick.snapshot||!Array.isArray(quick.retail?.priorReadObservations))fail('archive reconstructed shape');
-  (async()=>{try{const decoded=await hydrateArchive(full,v,decrypt,policy,fetcher,location,null,dyn);
-   const record=stateFrom(v);if(decoded.chunks)record.archiveChunks=decoded.chunks;if(apText)record.approvals=apText;await store.commit(record);
+  if(!full.archiveTransport){if(!full.snapshot)fail('snapshot missing');const record=withLine(stateFrom(v));if(apText)record.approvals=apText;await store.commit(record);return{data:full,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:'',history:'complete'};}
+  let quick;
+  if(full.archiveTransport.schema===ARCHIVE_V2_POLICY.schema){const{a}=await archivePreV2(full,v,policy,location,dyn),parts=[utf8(a.prefix)];a.regions.forEach((r,i)=>{parts.push(utf8(r.kind==='array'?'[]':r.quick));if(i<a.bridges.length)parts.push(utf8(a.bridges[i]))});parts.push(utf8(a.suffix));try{quick=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(concatBytes(parts)))}catch{fail('archive reconstruction JSON')}if(!quick.snapshot)fail('archive reconstructed shape');}
+  else{const{a,prefix,suffix}=await archivePre(full,v,policy,location,dyn);try{quick=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(concatBytes([prefix,utf8('[]'),suffix])))}catch{fail('archive reconstruction JSON')}if(!quick.snapshot||!Array.isArray(quick.retail?.priorReadObservations))fail('archive reconstructed shape');}
+  (async()=>{try{const decoded=await(full.archiveTransport.schema===ARCHIVE_V2_POLICY.schema?hydrateArchiveV2:hydrateArchive)(full,v,decrypt,policy,fetcher,location,null,dyn);
+   const record=withLine(stateFrom(v));if(decoded.chunks)record.archiveChunks=decoded.chunks;if(apText)record.approvals=apText;await store.commit(record);
    try{if(onHistory)onHistory({data:decoded.data,record})}catch{}
-  }catch(e){try{if(onHistory)onHistory({error:e})}catch{}}})();
-  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:stateFrom(v),stale:false,status:'Latest figures. Loading history in the background...',history:'pending'};
+  }catch(e){
+   /* Flip hydrate failed after the quick paint: a v1-line client falls back to the v1
+      feed fully (commit on the v1 line, replacement data delivered); a v2-line client
+      keeps its committed record and only reports the error. */
+   if(sel.line===V2_LINE&&!(saved&&saved.line===V2_LINE)){try{
+    const vv=await validateFeed(bytes,policy,saved,dyn),vd=await decodeValidated(vv,decrypt,policy,fetcher,location,null,dyn);
+    const rec=stateFrom(vv);if(vd.chunks)rec.archiveChunks=vd.chunks;if(apText)rec.approvals=apText;await store.commit(rec);
+    try{if(onHistory)onHistory({data:vd.data,record:rec,fellBack:'v1'})}catch{}return;
+   }catch(fe){try{if(onHistory)onHistory({error:fe})}catch{}return;}}
+   try{if(onHistory)onHistory({error:e})}catch{}}})();
+  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:withLine(stateFrom(v)),stale:false,status:'Latest figures. Loading history in the background...',history:'pending'};
  },async loadSaved(){checkPolicy(policy);const latest=await store.read(policy.repo);if(!latest)return null;
   /* Instant-paint path: no network. Same verified pipeline as the stale branch above -
      the saved wire state is rehashed, revalidated and re-decrypted, never trusted blindly.
@@ -200,6 +260,69 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
 // Archive-v1 policy applies only to exact lossless reconstruction. Existing
 // feed, encrypted-object and per-object inflate limits are unchanged.
 export const ARCHIVE_V1_POLICY=Object.freeze({schema:'djops-retail-archive-v1',maxChunks:64,maxReconstructedBytes:33554432,maxChunkPlaintextBytes:1048576,maxEntries:1024});
+/* Multi-region archive extension (djops-archive-v2). Region 0 semantics reuse the v1
+   array splice byte-exact; raw regions carry verbatim frozen spans. Same per-chunk
+   crypto, lineage, wire/plaintext integrity, reconstruction hash and bounds. */
+export const ARCHIVE_V2_POLICY=Object.freeze({schema:'djops-archive-v2',chunkSchemas:Object.freeze(['djops-retail-archive-v1','djops-archive-v2']),maxRegions:16,maxChunks:64,maxReconstructedBytes:33554432,maxChunkPlaintextBytes:1048576,maxEntries:1024});
+async function archivePreV2(wrapper,v,p,location,dyn=null){
+ const a=wrapper.archiveTransport,A=ARCHIVE_V2_POLICY;
+ if(!exactKeys(wrapper,['archiveTransport'])||!plain(a)||a.schema!==A.schema||a.generation!==v.generation||a.sid!==v.feed.sid||a.epoch!=='roster-'+await sha256(utf8(a.kids.join(',')))||!approvedRoster(a.kids,p,dyn)||new Set(a.kids).size!==a.kids.length||a.kids.join(',')!==a.kids.slice().sort().join(',')||a.kids.join(',')!==JSON.parse(v.feed.rows['3'].body).msgs.map(m=>m.kid).sort().join(','))fail('archive manifest lineage/roster');
+ if(!integer(a.fullBytes)||a.fullBytes>A.maxReconstructedBytes||!HEX.test(a.fullSha256)||!Array.isArray(a.regions)||!a.regions.length||a.regions.length>A.maxRegions||!Array.isArray(a.bridges)||a.bridges.length!==a.regions.length-1)fail('archive manifest bounds');
+ const here=new URL(location);if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath))fail('archive origin');
+ if(typeof a.prefix!=='string'||typeof a.suffix!=='string'||!a.bridges.every(b=>typeof b==='string'))fail('archive exact text');
+ let totalChunks=0;const seen=new Set();
+ for(const r of a.regions){
+  if(!plain(r)||(r.kind!=='array'&&r.kind!=='raw')||typeof r.pointer!=='string'||!/^[A-Za-z0-9_.~-]+$/.test(r.pointer)||!A.chunkSchemas.includes(r.chunkSchema)||!Array.isArray(r.chunks)||!r.chunks.length)fail('archive region manifest');
+  if(r.kind==='array'){if(!exactKeys(r,['kind','pointer','chunkSchema','entries','chunks'])||!Number.isSafeInteger(r.entries)||r.entries<0||r.entries>A.maxEntries)fail('archive region manifest');}
+  else if(!exactKeys(r,['kind','pointer','chunkSchema','quick','chunks'])||typeof r.quick!=='string')fail('archive region manifest');
+  totalChunks+=r.chunks.length;if(totalChunks>A.maxChunks)fail('archive manifest bounds');
+  for(const m of r.chunks){
+   const keys=r.kind==='array'?['path','wireBytes','wireSha256','plainBytes','plainSha256','entries']:['path','wireBytes','wireSha256','plainBytes','plainSha256'];
+   if(!exactKeys(m,keys)||!integer(m.wireBytes)||m.wireBytes>p.maxBodyBytes||!integer(m.plainBytes)||m.plainBytes>A.maxChunkPlaintextBytes||!HEX.test(m.wireSha256)||!HEX.test(m.plainSha256)||!new RegExp('^archives/retail-v1/[a-f0-9]{64}\\.json$').test(m.path)||seen.has(m.path))fail('archive chunk manifest');seen.add(m.path);
+   if(r.kind==='array'&&!integer(m.entries))fail('archive chunk manifest');
+  }
+ }
+ return{a};
+}
+export async function hydrateArchiveV2(wrapper,v,decrypt,p,fetcher,location,cached=null,dyn=null){
+ const{a}=await archivePreV2(wrapper,v,p,location,dyn),A=ARCHIVE_V2_POLICY;
+ const prefix=utf8(a.prefix),suffix=utf8(a.suffix);
+ let total=prefix.length+suffix.length,saved={};const counts=new Map(),jobs=[];
+ a.regions.forEach(r=>r.chunks.forEach(m=>jobs.push({r,m})));
+ const prefetched=new Array(jobs.length);
+ if(cached===null){const n=jobs.length,slots=jobs.map(()=>{const s={};s.pr=new Promise((res,rej)=>{s.res=res;s.rej=rej});s.pr.catch(()=>{});return s});slots.forEach((s,i)=>{prefetched[i]=s.pr});let next=0;
+  const worker=async()=>{while(next<n){const i=next++,m=jobs[i].m;try{if(!plain(m)||typeof m.path!=='string'||!integer(m.wireBytes)||m.wireBytes>p.maxBodyBytes)throw Error('skip');const u=new URL(m.path,new URL(p.basePath,p.origin));if(u.origin!==p.origin||u.pathname!==p.basePath+m.path||u.search||u.hash)throw Error('skip');slots[i].res(await fetchBounded(u.href,{...p,maxFeedBytes:p.maxBodyBytes},fetcher));}catch(e){slots[i].rej(e)}}};
+  for(let k=0;k<Math.min(6,n);k++)worker();}
+ for(let i=0;i<jobs.length;i++){
+  const{r,m}=jobs[i];
+  const url=new URL(m.path,new URL(p.basePath,p.origin));if(url.origin!==p.origin||url.pathname!==p.basePath+m.path||url.search||url.hash)fail('archive path');
+  let wire;if(cached!==null){if(typeof cached[m.path]!=='string')fail('archive offline chunk missing');wire=utf8(cached[m.path]);}else wire=await prefetched[i];
+  if(wire.length!==m.wireBytes||await sha256(wire)!==m.wireSha256)fail('archive wire integrity');
+  let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(wire)}catch{fail('archive wire utf8')};const e=envelope(text,true,p,dyn);
+  if(e.archiveSchema!==r.chunkSchema||e.archiveEpoch!==a.epoch||e.sid!==a.epoch+'-'+m.plainSha256||e.msgs.map(m=>m.kid).sort().join(',')!==a.kids.join(','))fail('archive chunk lineage');
+  const z=await decrypt(e,p.maxPlaintextBytes);if(!exactKeys(z,['raw']))fail('archive chunk format');const raw=unbase64(z.raw);
+  if(raw.length!==m.plainBytes||await sha256(raw)!==m.plainSha256)fail('archive plaintext integrity');
+  if(r.kind==='array'){let arr;try{arr=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}catch{fail('archive plaintext JSON')};if(!Array.isArray(arr)||arr.length!==m.entries||raw[0]!==91||raw.at(-1)!==93)fail('archive entry count');counts.set(r,(counts.get(r)||0)+arr.length);}
+  total+=raw.length;if(total>A.maxReconstructedBytes)fail('archive reconstruction bound');
+  saved[m.path]=text;jobs[i].raw=raw;
+ }
+ for(const r of a.regions)if(r.kind==='array'&&counts.get(r)!==r.entries)fail('archive total count/length');
+ const assembled=[prefix];
+ for(let ri=0;ri<a.regions.length;ri++){
+  const r=a.regions[ri],raws=jobs.filter(j=>j.r===r).map(j=>j.raw);
+  if(r.kind==='array'){assembled.push(utf8('['));raws.forEach((rw,i)=>{if(i)assembled.push(utf8(','));assembled.push(rw.slice(1,-1))});assembled.push(utf8(']'));total+=2-raws.length*2+Math.max(0,raws.length-1);}
+  else raws.forEach(rw=>assembled.push(rw));
+  if(ri<a.bridges.length){const b=utf8(a.bridges[ri]);assembled.push(b);total+=b.length;}
+ }
+ assembled.push(suffix);
+ if(total!==a.fullBytes)fail('archive total count/length');
+ const raw=concatBytes(assembled);
+ if(raw.length!==a.fullBytes||await sha256(raw)!==a.fullSha256)fail('archive reconstruction hash');
+ let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}catch{fail('archive reconstruction JSON')};
+ if(!data.snapshot)fail('archive reconstructed shape');
+ for(const r of a.regions)if(r.kind==='array'){let node=data;for(const seg of r.pointer.split('.'))node=node?.[seg];if(!Array.isArray(node)||node.length!==r.entries)fail('archive reconstructed shape');}
+ return{data,chunks:saved};
+}
 const unbase64=s=>{if(typeof s!=='string'||s.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(s))fail('archive base64');return Uint8Array.from(atob(s),c=>c.charCodeAt(0));};
 function concatBytes(parts){const n=parts.reduce((n,b)=>n+b.length,0),out=new Uint8Array(n);let at=0;for(const b of parts){out.set(b,at);at+=b.length;}return out;}
 /* Manifest checks shared by hydrateArchive and the latest-first quick paint. Runs every
