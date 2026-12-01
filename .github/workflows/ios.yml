@@ -20,6 +20,19 @@ jobs:
         run: node test/feed-v2.test.mjs
       - run: npm install
       - run: npm run prepare-www
+      - name: Retail today promote (todayReadAttempt fallback)
+        run: |
+          python3 - <<'PY'
+          p = 'www/app.js'
+          s = open(p, encoding='utf-8').read()
+          a = "function normBills(){const R=data&&data.retail;"
+          assert s.count(a) == 1 and 'function promoteRetail' not in s
+          fn = "function promoteRetail(){try{const R=data&&data.retail;if(!R||retailReady(R))return false;const T=R.todayReadAttempt||(data.snapshot&&data.snapshot.retailTodayAttempt);if(!T)return false;const iso=IST(),day=T.reportingDay||T.day;if(day!==iso)return false;const t=Date.parse(T.readAt||'');if(!Number.isFinite(t)||new Date(t+19800000).toISOString().slice(0,10)!==iso)return false;if(T.status!=='verified'&&T.status!=='verified-partial')return false;if(!Array.isArray(T.stores)||!T.stores.length)return false;const n=JSON.parse(JSON.stringify(R));delete n.at;delete n.verifiedToday;delete n.freshness;delete n.todayReadAttempt;n.day=iso;['readAt','itemsReadAt','status','revenue','bills','units','stores','billList','dayComplete','partial','reconciliation','documentCounts'].forEach(k=>{if(T[k]!=null)n[k]=T[k]});n.verifiedToday=true;data.retailPriorFinal=R;data.retail=n;return true}catch(e){return false}}\n"
+          s = s.replace(a, fn + "function normBills(){promoteRetail();const R=data&&data.retail;")
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+          cp www/app.js /tmp/app-check.mjs && node --check /tmp/app-check.mjs
+          grep -c "normBills(){promoteRetail();" www/app.js
       - name: Generate iOS project
         run: npx cap add ios
       - name: Deployment target 16.4
