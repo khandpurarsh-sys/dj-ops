@@ -33,22 +33,17 @@ jobs:
           PY
           cp www/app.js /tmp/app-check.mjs && node --check /tmp/app-check.mjs
           grep -c "normBills(){promoteRetail();" www/app.js
-      - name: No stale first frame (saved paint after 1.2s if fetch not done)
+      - name: Boot overlay (visible fallback after 3s) and saved-first paint kept
         run: |
-          python3 - <<'PY2'
+          python3 - <<'PY3'
           p = 'www/app.js'
           s = open(p, encoding='utf-8').read()
-          a = "if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Updating...';if(g===bgGen)render();}}catch(e){/* no usable saved state: normal load below */}}"
-          assert s.count(a) == 1
-          b = "try{await prepareFeed(g);status=v2Result.status||'';}catch(e){status=e&&e.message"
-          assert s.count(b) == 1
-          na = "const __saved=async()=>{if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();if(!data&&sv&&sv.data&&sv.data.snapshot){data=sv.data;normBills();sortOrders();applyStk();status='Showing last saved figures while the latest loads.';if(g===bgGen)render();}}catch(e){}}};let __tm=setTimeout(()=>{__saved()},1200);"
-          nb = "try{await prepareFeed(g);clearTimeout(__tm);status=v2Result.status||'';}catch(e){clearTimeout(__tm);await __saved();status=e&&e.message"
-          s = s.replace(a, na).replace(b, nb)
-          open(p, 'w', encoding='utf-8').write(s)
-          PY2
-          cp www/app.js /tmp/app-check2.mjs && node --check /tmp/app-check2.mjs
-          grep -c "const __saved=" www/app.js
+          snip = '(function(){try{var t0=Date.now(),err=\'\',o=document.createElement(\'div\');o.id=\'bootov\';o.style.cssText=\'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:#16294a;color:#fff;font:600 20px -apple-system,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center\';o.innerHTML=\'<div>Dressjet Ops</div><div id="bootmsg" style="font-weight:400;font-size:15px;margin-top:12px;opacity:.9">Loading latest numbers...</div><div id="bootbtn" style="margin-top:18px"></div>\';document.documentElement.appendChild(o);var set=function(m){var e=document.getElementById(\'bootmsg\');if(e)e.textContent=m};window.addEventListener(\'error\',function(e){err=String((e&&e.message)||\'error\')+(e&&e.lineno?\' @\'+e.lineno:\'\')});window.addEventListener(\'unhandledrejection\',function(e){err=String((e&&e.reason&&e.reason.message)||(e&&e.reason)||\'rejected\')});var iv=setInterval(function(){var r=document.getElementById(\'root\'),n=r&&r.innerText?r.innerText.trim().length:0;if(n>30){clearInterval(iv);o.remove();return}var s=Math.round((Date.now()-t0)/1000);if(s>=3){set(\'Still loading (\'+s+\'s). \'+(err?\'Error: \'+err:\'No error reported yet.\'));var b=document.getElementById(\'bootbtn\');if(b&&!b.firstChild){var k=document.createElement(\'button\');k.textContent=\'Retry\';k.style.cssText=\'font:600 16px -apple-system,sans-serif;padding:10px 22px;border-radius:12px;border:0\';k.onclick=function(){location.reload()};b.appendChild(k)}}},300)}catch(e){}})();\n'
+          assert 'bootov' not in s
+          open(p, 'w', encoding='utf-8').write(snip + s)
+          PY3
+          cp www/app.js /tmp/app-check3.mjs && node --check /tmp/app-check3.mjs
+          grep -c "bootov" www/app.js
       - name: Generate iOS project
         run: npx cap add ios
       - name: Deployment target 16.4
