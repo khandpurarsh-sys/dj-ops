@@ -1,6 +1,6 @@
 import {PROPOSED_POLICY,createV2Loader,indexedStore} from './feed-v2-loader.mjs?archive=1';
 import {setup,unlock,decryptPayload,kid,unlockJwk,importPriv,wrapWith,unwrapWith,rand,b64,ub64} from './crypto.js?v=3';
-const WEB_BUILD_ID='20261122-source-read-plan-v1';
+const WEB_BUILD_ID='20261201-updater-watches-loader-sw-v1';
 const $=s=>document.querySelector(s),root=$('#root');
 const inr=n=>{if(n===null||n===undefined||n===''||typeof n==='boolean'||(typeof n==='string'&&!n.trim()))return '—';const v=Number(n);return isFinite(v)?(v<0?'-':'')+'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN'):'—'};
 const A=x=>Array.isArray(x)&&x.length?x:null;const pct=(a,b)=>b?Math.round((a-b)/b*100):null;const arrow=p=>p===null?'':p===0?'0%':(p>0?'▲ ':'▼ ')+Math.abs(p)+'%';const ageTxt=h=>h<24?Math.round(h)+'h':Math.floor(h/24)+'d '+Math.round(h%24)+'h';const none=m=>`<div class="glass empty">${m}</div>`;
@@ -1913,7 +1913,7 @@ let timer;function start(){initNav();load();clearInterval(timer);timer=setInterv
 /* Foreground resume uses a fifteen-minute freshness gate above. */
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>{window.__swr=r}).catch(()=>{});
 /* Auto-update: the installed app stays alive in memory, so it never re-reads new files by itself. Compare the live files with what is running; reload when they differ. */
-const UPD_FILES=['index.html','app.js','crypto.js','style.css','config.js'];let updBase=null,updBusy=false;
+const UPD_FILES=['index.html','app.js','crypto.js','style.css','config.js','feed-v2-loader.mjs','sw.js'];let updBase=null,updBusy=false;
 async function updHash(){const t=await Promise.all(UPD_FILES.map(f=>fetch(f+'?u='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Build check HTTP '+r.status);return r.text()})));const live=t[1].match(/const WEB_BUILD_ID='([^']+)'/);if(!live)throw new Error('Live build identity unavailable');window.__liveBuildId=live[1];let h=5381,x=t.join('\u0001');for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;return h+':'+x.length}
 function updPill(m,tap){let e=document.getElementById('updp');if(!e){e=document.createElement('button');e.id='updp';e.type='button';e.style.cssText='position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:90;padding:8px 16px;border-radius:99px;border:1px solid var(--edge);background:var(--sf);color:var(--ink);font-size:12.5px;font-weight:700;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)';document.body.appendChild(e)}e.textContent=m;e.onclick=tap||null}
 async function updCheck(){if(updBusy)return;updBusy=true;try{try{window.__swr&&await window.__swr.update()}catch(e){}const h=await updHash();if(updBase===null&&window.__liveBuildId===WEB_BUILD_ID){updBase=h}else if(window.__liveBuildId&&window.__liveBuildId!==WEB_BUILD_ID||updBase!==null&&h!==updBase){const typing=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&document.activeElement.value;if(typing){updPill('New version ready · tap to update',()=>location.reload())}else{updPill('Updating...');setTimeout(()=>location.reload(),400)}}}catch(e){}updBusy=false}
