@@ -816,7 +816,7 @@ body.lay-halo .hi-intro h2{font-size:45px;letter-spacing:-.055em;line-height:1.0
 body.lay-halo .hi-intro h2 span{color:#bd9b54}
 body.lay-halo .hi-intro>p{font-size:14px;line-height:1.55;color:var(--ink2)}
 body.lay-halo .hi-method{display:flex;gap:18px;font-size:9px;margin-top:23px;color:var(--ink2)}
-body.lay-halo .hi-method span::before{content:'◦';color:#bd9b54;padding-right:5px}
+body.lay-halo .hi-method span::before{content:'\25e6';color:#bd9b54;padding-right:5px}
 body.lay-halo .hi-jump{display:flex;gap:20px;padding:19px 0 6px}
 body.lay-halo .hi-jump a{font-size:11px;color:var(--ink);text-decoration:none;min-height:36px}
 body.lay-halo .hi-section-title{padding:23px 0 10px}
@@ -2778,8 +2778,8 @@ body.mn-tab .mn-head h2{margin:2px 0 8px}
 body.mn-tab:has(.mn-backlink[data-mn="store:"]) .halo-rail{display:none}
 body.mn-tab #feed-state{display:block!important;margin:0 0 8px!important;padding:2px 2px 8px!important;border:0!important;background:transparent!important;box-shadow:none!important;line-height:1.45;font-size:12px;color:#8f97a3;cursor:pointer}
 body.mn-tab #feed-state strong{display:block;font-size:12px;font-weight:500;color:#8f97a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.mn-tab #feed-state strong::after{content:' · details ›';color:#6d7480}
-body.mn-tab #feed-state.open strong::after{content:' · hide ‹'}
+body.mn-tab #feed-state strong::after{content:'\0020\00b7\0020details\0020\203a';color:#6d7480}
+body.mn-tab #feed-state.open strong::after{content:'\0020\00b7\0020hide\0020\2039'}
 body.mn-tab #feed-state.fs-bad strong{color:#ECCF9A}
 body.mn-tab #feed-state>div{display:none}
 body.mn-tab #feed-state.open>div{display:block;padding-top:4px;font-size:12px;color:#8f97a3}
