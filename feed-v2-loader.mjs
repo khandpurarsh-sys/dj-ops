@@ -206,7 +206,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
   }};
  return{async load(){checkPolicy(policy);const saved=await store.read(policy.repo);
  const run=async()=>{let appr=null;try{
-  const [bytes,a]=await Promise.all([fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);appr=a;
+  const onV2line=!!(saved&&saved.line===V2_LINE);const [bytes,a]=await Promise.all([onV2line?null:fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);appr=a;
   const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn),v=sel.v,decoded=sel.decoded;
   const record=stateFrom(v);if(sel.line)record.line=sel.line;if(decoded.chunks)record.archiveChunks=decoded.chunks;const apText=appr?appr.text:(saved&&saved.approvals);if(apText)record.approvals=apText;await store.commit(record);return{data:decoded.data,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:''};
  }catch(error){
@@ -223,7 +223,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
      60-chunk archive hydrate (every per-chunk check, in order) continues in the background;
      the record with its chunk cache is committed only after the complete verified
      reconstruction, and the quick paint runs the full manifest checks first. */
-  const [bytes,appr]=await Promise.all([fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);
+  const onV2line=!!(saved&&saved.line===V2_LINE);const [bytes,appr]=await Promise.all([onV2line?null:fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);
   const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
   const withLine=r=>{if(sel.line)r.line=sel.line;return r;};
   const [full,slim]=await Promise.all([decrypt(JSON.parse(v.feed.rows['3'].body),policy.maxPlaintextBytes),decrypt(JSON.parse(v.feed.rows['1'].body),policy.maxPlaintextBytes)]);
@@ -359,3 +359,4 @@ export async function hydrateArchive(wrapper,v,decrypt,p,fetcher,location,cached
  const assembled=[prefix,utf8('[')];for(let i=0;i<parts.length;i++){if(i)assembled.push(utf8(','));assembled.push(parts[i]);}assembled.push(utf8(']'),suffix);const raw=concatBytes(assembled);
  if(raw.length!==a.fullBytes||await sha256(raw)!==a.fullSha256)fail('archive reconstruction hash');let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}catch{fail('archive reconstruction JSON')};if(!data.snapshot||!Array.isArray(data.retail?.priorReadObservations)||data.retail.priorReadObservations.length!==a.entries)fail('archive reconstructed shape');return {data,chunks:saved};
 }
+
