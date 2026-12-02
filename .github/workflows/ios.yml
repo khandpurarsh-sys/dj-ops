@@ -44,6 +44,19 @@ jobs:
           PY3
           cp www/app.js /tmp/app-check3.mjs && node --check /tmp/app-check3.mjs
           grep -c "bootov" www/app.js
+      - name: Feed load watchdog (30s timeout, retry, reload on repeat hang, refresh on resume)
+        run: |
+          python3 - <<'PY4'
+          p = 'www/app.js'
+          s = open(p, encoding='utf-8').read()
+          a = 'try{await loadData(g,opts.force===true);if(g===bgGen){await loadStock(g);await loadExp(g);}}finally{loadBusy=false;'
+          b = "try{await Promise.race([loadData(g,opts.force===true),new Promise((_,rj)=>setTimeout(()=>rj(new Error('Feed check timed out')),30000))]);if(g===bgGen){await loadStock(g);await loadExp(g);}}catch(e){if(g===bgGen&&/timed out/.test(String(e&&e.message))){window.__djTo=(window.__djTo||0)+1;if(status==='Updating...'){status='Could not update: '+e.message+'. Showing last saved data. Retrying.';try{render();}catch(x){}}window.__lastFeedAttempt=0;if(window.__djTo>=2){try{const k=Number(sessionStorage.getItem('dj_selfreload')||0);if(Date.now()-k>600000){sessionStorage.setItem('dj_selfreload',String(Date.now()));location.reload();}}catch(x){}}else setTimeout(()=>{try{load();}catch(x){}},4000);}}finally{loadBusy=false;"
+          tail = "\n;try{document.addEventListener('visibilitychange',function(){if(document.hidden)return;if(loadBusy&&Date.now()-(window.__lastLoad||0)>35000)loadBusy=false;window.__lastFeedAttempt=0;try{load();}catch(x){}});}catch(e){}\n"
+          assert s.count(a) == 1
+          open(p, 'w', encoding='utf-8').write(s.replace(a, b) + tail)
+          PY4
+          cp www/app.js /tmp/app-check4.mjs && node --check /tmp/app-check4.mjs
+          grep -c "Feed check timed out" www/app.js
       - name: Generate iOS project
         run: npx cap add ios
       - name: Deployment target 16.4
