@@ -89,6 +89,22 @@ export function resolveV2Endpoint(p,location){
  if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath)||url.origin!==p.origin||url.pathname!==p.basePath+V2_ENDPOINT_NAME)fail('v2 endpoint not pinned');
  return url.href;
 }
+export const LATEST_ENDPOINT_NAME='feed-latest-v1.json';
+export function resolveLatestEndpoint(p,location){
+ const here=new URL(location),url=new URL(LATEST_ENDPOINT_NAME,here);
+ if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath)||url.origin!==p.origin||url.pathname!==p.basePath+LATEST_ENDPOINT_NAME)fail('latest endpoint not pinned');
+ return url.href;
+}
+function validateLatestFeed(bytes,policy,saved){
+ const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ if(text.length>policy.maxFeedBytes)fail('latest feed too large');
+ const w=JSON.parse(text);
+ if(!w||w.kind!=='latest'||!integer(w.version)||!integer(w.generation))fail('latest wrapper');
+ if(!w.rows||!w.rows['1']||typeof w.rows['1'].body!=='string')fail('latest rows');
+ if(!w.archive||typeof w.archive.generation!=='number'||typeof w.archive.fullSha256!=='string')fail('latest archive ref');
+ if(saved&&saved.line===V2_LINE&&typeof saved.generation==='number'&&w.generation<saved.generation)fail('latest generation rollback');
+ return{feed:w};
+}
 function pointerFrom(bytes){try{const j=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return plain(j)&&j.next===V2_ENDPOINT_NAME?V2_ENDPOINT_NAME:null}catch{return null}}
 /* Accepted-state checks for a feed read from the v2 endpoint (validateFeed runs with
    accepted=null there; this re-imposes anti-rollback, conflict, ancestry and aux
@@ -224,8 +240,27 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
      60-chunk archive hydrate (every per-chunk check, in order) continues in the background;
      the record with its chunk cache is committed only after the complete verified
      reconstruction, and the quick paint runs the full manifest checks first. */
-  const onV2line=!!(saved&&saved.line===V2_LINE);const [bytes,appr]=await Promise.all([onV2line?null:fetchBounded(bust(resolveEndpoint(policy,location)),policy,fetcher),fetchApprovals()]);
+  const onV2line=!!(saved&&saved.line===V2_LINE);
+  /* Tiny latest feed first (~5KB): fresh today figures paint within ~1s while the full
+     archive flow below still runs and delivers history. Any failure falls through to the
+     archive path unchanged; the archive cross-check runs when the archive lands. */
+  let latestPaint=null;
+  if(onV2line){try{
+   const lb=await fetchBounded(bust(resolveLatestEndpoint(policy,location)),policy,fetcher);
+   const lw=await validateLatestFeed(lb,policy,saved);
+   const ld=await decrypt(JSON.parse(lw.feed.rows['1'].body),policy.maxPlaintextBytes);
+   if(ld&&ld.schema==='djops-latest-v1'){
+    let svData=null;try{const sv=await this.loadSaved();svData=sv&&sv.data?sv.data:null;}catch(e){}
+    latestPaint={wrap:lw,data:svData?Object.assign({},svData,ld):ld};
+    try{if(onHistory)onHistory({data:latestPaint.data,record:null,latest:true});}catch{}
+   }
+  }catch(e){}}const [bytes,appr]=await Promise.all([onV2line?null:fetchBounded(bust(resolveEndpoint(policy,location)),policy,fetcher),fetchApprovals()]);
   const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
+  let latestNote='';
+  if(latestPaint){try{
+   const a=latestPaint.wrap.feed.archive;
+   if(a.generation!==v.feed.generation||a.feedSha256!==v.hash)latestNote=' Latest feed is ahead of the archive; archive catches up on the next run.';
+  }catch(e){}}
   const withLine=r=>{if(sel.line)r.line=sel.line;return r;};
   const [full,slim]=await Promise.all([decrypt(JSON.parse(v.feed.rows['3'].body),policy.maxPlaintextBytes),decrypt(JSON.parse(v.feed.rows['1'].body),policy.maxPlaintextBytes)]);
   if(!plain(full)||!plain(slim)||JSON.stringify(full)!==JSON.stringify(slim))fail('decrypted variants mismatch');
@@ -247,7 +282,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
     try{if(onHistory)onHistory({data:vd.data,record:rec,fellBack:'v1'})}catch{}return;
    }catch(fe){try{if(onHistory)onHistory({error:fe})}catch{}return;}}
    try{if(onHistory)onHistory({error:e})}catch{}}})();
-  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:withLine(stateFrom(v)),stale:false,status:'Latest figures. Loading history in the background...',history:'pending'};
+  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:withLine(stateFrom(v)),stale:false,status:'Latest figures. Loading history in the background...'+latestNote,history:'pending'};
  },async loadSaved(){checkPolicy(policy);const latest=await store.read(policy.repo);if(!latest)return null;
   /* Instant-paint path: no network. Same verified pipeline as the stale branch above -
      the saved wire state is rehashed, revalidated and re-decrypted, never trusted blindly.
