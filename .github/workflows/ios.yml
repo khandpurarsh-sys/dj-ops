@@ -57,6 +57,19 @@ jobs:
           PY4
           cp www/app.js /tmp/app-check4.mjs && node --check /tmp/app-check4.mjs
           grep -c "Feed check timed out" www/app.js
+      - name: Open-time readout (saved, fresh, history marks in Settings)
+        run: |
+          python3 - <<'PY5'
+          p = 'www/app.js'
+          s = open(p, encoding='utf-8').read()
+          subs = [("status='Last saved figures, original source times. Updating...';if(g===bgGen)render();", "status='Last saved figures, original source times. Updating...';if(g===bgGen){render();if(!window.__djT.saved)window.__djT.saved=Math.round(performance.now());}"), ('staticFeed=v2Result.feed;feedTransport=', 'if(!window.__djT.fresh)window.__djT.fresh=Math.round(performance.now());staticFeed=v2Result.feed;feedTransport='), ("if(r&&r.data&&r.data.snapshot){data=r.data;normBills();sortOrders();applyStk();status='';render();}", "if(r&&r.data&&r.data.snapshot){if(!window.__djT.hist)window.__djT.hist=Math.round(performance.now());data=r.data;normBills();sortOrders();applyStk();status='';render();}"), ('<p id="updmsg" class="note" style="padding:0 0 10px"></p>', '<p id="updmsg" class="note" style="padding:0 0 10px"></p><p class="note" style="padding:0 0 10px">Opened to saved: ${window.__djT&&window.__djT.saved!=null?window.__djT.saved+\' ms\':\'n/a\'} · to fresh: ${window.__djT&&window.__djT.fresh!=null?window.__djT.fresh+\' ms\':\'n/a\'} · history: ${window.__djT&&window.__djT.hist!=null?window.__djT.hist+\' ms\':\'n/a\'}</p>')]
+          for a, b in subs:
+              assert s.count(a) == 1, a[:40]
+              s = s.replace(a, b)
+          open(p, 'w', encoding='utf-8').write('window.__djT={};\n' + s)
+          PY5
+          cp www/app.js /tmp/app-check5.mjs && node --check /tmp/app-check5.mjs
+          grep -c "__djT" www/app.js
       - name: Generate iOS project
         run: npx cap add ios
       - name: Deployment target 16.4
