@@ -224,7 +224,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
  return{async load(){checkPolicy(policy);const saved=await store.read(policy.repo);
  const run=async()=>{let appr=null;try{
   const onV2line=!!(saved&&saved.line===V2_LINE);const [bytes,a]=await Promise.all([onV2line?null:fetchBounded(bust(resolveEndpoint(policy,location)),policy,fetcher),fetchApprovals()]);appr=a;
-  const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn),v=sel.v,decoded=sel.decoded;
+  const dyn=unionApprovals(await approvalsFromText(saved&&saved.approvals),appr?appr.map:null),sel=await selectFeed(bytes,saved,dyn),v=sel.v,decoded=sel.decoded;
   const record=stateFrom(v);if(sel.line)record.line=sel.line;if(decoded.chunks)record.archiveChunks=decoded.chunks;const apText=appr?appr.text:(saved&&saved.approvals);if(apText)record.approvals=apText;await store.commit(record);return{data:decoded.data,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:''};
  }catch(error){
   const latest=await store.read(policy.repo);if(!latest)throw error;
@@ -255,7 +255,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
     try{if(onHistory)onHistory({data:latestPaint.data,record:null,latest:true});}catch{}
    }
   }catch(e){}}const [bytes,appr]=await Promise.all([onV2line?null:fetchBounded(bust(resolveEndpoint(policy,location)),policy,fetcher),fetchApprovals()]);
-  const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
+  const dyn=unionApprovals(await approvalsFromText(saved&&saved.approvals),appr?appr.map:null),sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
   let latestNote='';
   if(latestPaint){try{
    const a=latestPaint.wrap.feed.archive;
