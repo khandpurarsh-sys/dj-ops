@@ -163,9 +163,11 @@ async function load(opts={}){if(DEMO()){loadDemo();return;}if(loadBusy){loadAgai
 function manualRefresh(){return load({force:true})}
 async function loadData(g,force=false){try{
  let svData=null;
- if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();svData=sv&&sv.data&&sv.data.snapshot?sv.data:null;}catch(e){/* no usable saved state */}}
+ window.__bootStage='opening saved data';
  if(!/^(No data yet|Feed check failed|Stock feed check failed|Could not read update|This phone is not added)/.test(status))status='Loading latest figures...';
  render();
+ if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();svData=sv&&sv.data&&sv.data.snapshot?sv.data:null;}catch(e){/* no usable saved state */}}
+ window.__bootStage='fetching the feed';
  const pf=Promise.race([prepareFeed(g),new Promise((_,rej)=>setTimeout(()=>rej(new Error('Update is taking too long - check the internet connection, then pull to refresh. (feed fetch timeout)')),45000))]);
  if(!data&&svData){await new Promise(r=>setTimeout(r,2500));if(g===bgGen&&freshPaintGen!==g&&!data){data=svData;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Updating...';render();}}
  try{await pf;status=v2Result.status||'';}catch(e){if(!data&&svData){data=svData;normBills();sortOrders();applyStk();}status=e&&e.message&&e.message.includes('not encrypted for this phone')&&!data?NOT_ADDED_MSG:data?'Feed check failed: '+e.message+'. Showing last saved data with original source times':'No data yet: '+e.message;if(g===bgGen){render();if(!document.hidden)setTimeout(()=>{if(!document.hidden)load({force:true})},20000);}return;}
@@ -854,7 +856,7 @@ function haloCompose(html){
  return t.innerHTML;
 }
 let haloTransition=null,haloMorph=false,haloRenderedRoute=null;
-function haloRender(){
+function haloRender(){const __bb=document.getElementById('bootline');if(__bb)__bb.remove();
  window.__haloMenuStop?.();
  const route=tab+'|'+(detail||''),changed=haloRenderedRoute!==null&&route!==haloRenderedRoute;haloRenderedRoute=route;
  const reduce=LS.getItem('dj_anim')==='reduced'||matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1855,6 +1857,7 @@ async function updCheck(){if(DEMO())return;if(updBusy)return;updBusy=true;try{tr
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#expnow');if(!t)return;const m=document.getElementById('expmsg');try{if(typeof pmOn==='function'&&pmOn()){if(m)m.textContent='Turn off privacy mode to save a backup.';return}if(!data){if(m)m.textContent='No data yet. Try again after the feed loads.';return}t.disabled=true;const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');const ts=new Date().toISOString().replace(/[:T]/g,'-').slice(0,16);a.href=URL.createObjectURL(blob);a.download='dressjet-ops-backup-'+ts+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);if(m)m.textContent='Backup saved to this phone. Keep it private.'}catch(x){if(m)m.textContent='Could not create the backup file.'}t.disabled=false});
 document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#updnow');if(!t)return;const m=document.getElementById('updmsg');t.disabled=true;if(m)m.textContent='Checking...';try{try{window.__swr&&await window.__swr.update()}catch(x){}const h=await updHash();if(updBase===null&&window.__liveBuildId===WEB_BUILD_ID){updBase=h;if(m)m.textContent='You are on the latest version.'}else if(window.__liveBuildId&&window.__liveBuildId!==WEB_BUILD_ID||updBase!==null&&h!==updBase){if(m)m.textContent='Updating...';setTimeout(()=>location.reload(),300)}else if(m)m.textContent='You are on the latest version.'}catch(x){if(m)m.textContent='Could not check. Try again when online.'}t.disabled=false});
 updCheck();document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});window.addEventListener('focus',updCheck);window.addEventListener('pageshow',e=>{if(e.persisted)updCheck()});setInterval(()=>{if(!document.hidden)updCheck()},180000);
+window.__bootStage='starting';setTimeout(()=>{if(priv&&!data&&(typeof v2Result==='undefined'||!v2Result)&&!DEMO()){status='Still starting ('+(window.__bootStage||'starting')+'). Check the internet connection, then close and reopen the app.';try{render()}catch(e){}}},30000);
 if(DEMO()){setTimeout(start,0);}else{lockScreen();}
 
 /*MN START - Midnight overview screens (Today / Orders / Stock / Retail / Sellers) */
