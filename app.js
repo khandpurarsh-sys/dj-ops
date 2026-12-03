@@ -164,9 +164,9 @@ function manualRefresh(){return load({force:true})}
 async function loadData(g,force=false){try{
  let svData=null;
  if(!data&&!DEMO()){try{const sv=await getV2Loader().loadSaved();svData=sv&&sv.data&&sv.data.snapshot?sv.data:null;}catch(e){/* no usable saved state */}}
- status='Loading latest figures...';
+ if(!/^(No data yet|Feed check failed|Stock feed check failed|Could not read update|This phone is not added)/.test(status))status='Loading latest figures...';
  render();
- const pf=prepareFeed(g);
+ const pf=Promise.race([prepareFeed(g),new Promise((_,rej)=>setTimeout(()=>rej(new Error('Update is taking too long - check the internet connection, then pull to refresh. (feed fetch timeout)')),45000))]);
  if(!data&&svData){await new Promise(r=>setTimeout(r,2500));if(g===bgGen&&freshPaintGen!==g&&!data){data=svData;normBills();sortOrders();applyStk();status='Last saved figures, original source times. Updating...';render();}}
  try{await pf;status=v2Result.status||'';}catch(e){if(!data&&svData){data=svData;normBills();sortOrders();applyStk();}status=e&&e.message&&e.message.includes('not encrypted for this phone')&&!data?NOT_ADDED_MSG:data?'Feed check failed: '+e.message+'. Showing last saved data with original source times':'No data yet: '+e.message;if(g===bgGen){render();if(!document.hidden)setTimeout(()=>{if(!document.hidden)load({force:true})},20000);}return;}
  if(g!==bgGen)return;const dd=v2Result.data;if(g!==bgGen)return;if(!dd||!dd.snapshot)throw new Error('unexpected payload');data=dd;normBills();if(Array.isArray(data.orders)&&data.orders.some(o=>o&&ordMs(o)!=null)){data.orders=data.orders.map((o,i)=>[o,i]).sort((x,y)=>(ordMs(y[0])==null?-Infinity:ordMs(y[0]))-(ordMs(x[0])==null?-Infinity:ordMs(x[0]))||x[1]-y[1]).map(x=>x[0])}applyStk();}catch(e){if(g!==bgGen)return;status='Could not read update: '+e.message;}render();}
