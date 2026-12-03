@@ -20,19 +20,49 @@ jobs:
         run: node test/feed-v2.test.mjs
       - run: npm install
       - run: npm run prepare-www
-      - name: Retail today promote (todayReadAttempt fallback)
+      - name: Retail today whole-block pick (today.retail / snapshot.retailTodayObservation fallback)
         run: |
           python3 - <<'PY'
           p = 'www/app.js'
           s = open(p, encoding='utf-8').read()
-          a = "function normBills(){const R=data&&data.retail;"
-          assert s.count(a) == 1 and 'function promoteRetail' not in s
-          fn = "function promoteRetail(){try{const R=data&&data.retail;if(!R||retailReady(R))return false;const T=R.todayReadAttempt||(data.snapshot&&data.snapshot.retailTodayAttempt);if(!T)return false;const iso=IST(),day=T.reportingDay||T.day;if(day!==iso)return false;const t=Date.parse(T.readAt||'');if(!Number.isFinite(t)||new Date(t+19800000).toISOString().slice(0,10)!==iso)return false;if(T.status!=='verified'&&T.status!=='verified-partial')return false;if(!Array.isArray(T.stores)||!T.stores.length)return false;const n=JSON.parse(JSON.stringify(R));delete n.at;delete n.verifiedToday;delete n.freshness;delete n.todayReadAttempt;n.day=iso;['readAt','itemsReadAt','status','revenue','bills','units','stores','billList','dayComplete','partial','reconciliation','documentCounts'].forEach(k=>{if(T[k]!=null)n[k]=T[k]});n.verifiedToday=true;data.retailPriorFinal=R;data.retail=n;return true}catch(e){return false}}\n"
-          s = s.replace(a, fn + "function normBills(){promoteRetail();const R=data&&data.retail;")
+          rr = "function retailReady(R){if(!R||R.verifiedToday===false||R.status==='not_read_today'||/none yet/i.test(String(R.at||'')))return false;const t=Date.parse(R.readAt||'');if(!Number.isFinite(t))return false;const day=new Date(t+19800000).toISOString().slice(0,10);return day===IST()&&(!R.day||R.day===IST())&&(R.verifiedToday==null||R.verifiedToday===true);}"
+          assert s.count(rr) == 1 and 'function pickRetail' not in s
+          helper = rr + "\nfunction pickRetail(d){if(!d)return null;const r=d.retail;if(retailReady(r))return r;const c=d.today&&d.today.retail;if(retailReady(c))return c;const s=d.snapshot&&d.snapshot.retailTodayObservation;if(retailReady(s))return s;return r||c||s||null;}\nfunction normRetail(){if(data)data.retail=pickRetail(data);}"
+          s = s.replace(rr, helper)
+          for a, b in [
+            ("{data=r.data;normBills();", "{data=r.data;normRetail();normBills();"),
+            ("{data=sv.data;normBills();", "{data=sv.data;normRetail();normBills();"),
+            ("data=dd;normBills();", "data=dd;normRetail();normBills();"),
+            ("status='Demo mode - sample data, not live figures.';normBills();", "status='Demo mode - sample data, not live figures.';normRetail();normBills();"),
+          ]:
+            assert s.count(a) == 1, a
+            s = s.replace(a, b)
           open(p, 'w', encoding='utf-8').write(s)
           PY
           cp www/app.js /tmp/app-check.mjs && node --check /tmp/app-check.mjs
-          grep -c "normBills(){promoteRetail();" www/app.js
+          grep -c "normRetail()" www/app.js
+          node <<'JS'
+          const fs = require('fs');
+          const src = fs.readFileSync('www/app.js', 'utf8');
+          const i = src.indexOf('function retailReady'), j = src.indexOf('function normRetail');
+          if (i < 0 || j < 0 || j < i) throw new Error('pick functions not found in www/app.js');
+          const code = src.slice(i, j);
+          const IST = () => new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+          const {retailReady, pickRetail} = new Function('IST', code + '; return {retailReady, pickRetail};')(IST);
+          const today = IST();
+          const stale = {readAt: '2026-12-02T01:09:00+05:30', day: '2026-12-02', revenue: 96100, tag: 'STALE'};
+          const fresh = {readAt: today + 'T20:49:38+05:30', day: today, partial: true, dayComplete: false, status: 'verified-partial', verifiedToday: true, revenue: 82430, bills: 13, units: 22, stores: [{name: 'PTG Tagore Garden', sales: 45150, bills: 5, units: 12}, {name: 'DRJ Jaipur', sales: 37280, bills: 8, units: 10}]};
+          const eq = (a, b, m) => { if (a !== b) throw new Error(m + ': got ' + a + ' want ' + b); };
+          eq(retailReady({...fresh, tag: 'top'}), true, 'gen1050 partial top-level must be accepted');
+          eq(pickRetail({retail: stale, today: {retail: {...fresh}}}).revenue, 82430, 'today.retail fallback');
+          eq(pickRetail({retail: stale, snapshot: {retailTodayObservation: {...fresh}}}).revenue, 82430, 'snapshot fallback');
+          eq(pickRetail({retail: {...fresh, tag: 'T'}, today: {retail: {...fresh, tag: 'W'}}, snapshot: {retailTodayObservation: {...fresh, tag: 'W2'}}}).tag, 'T', 'top-level preferred when fresh');
+          eq(retailReady(pickRetail({retail: stale, today: {retail: stale}, snapshot: {}})), false, 'all stale stays not-ready');
+          eq(pickRetail({snapshot: {}}), null, 'no retail anywhere');
+          eq(pickRetail({retail: stale, today: {retail: {...fresh, verifiedToday: false}}, snapshot: {retailTodayObservation: {...fresh}}}).revenue, 82430, 'unverified attempt skipped');
+          console.log('pickRetail unit gate: 7/7 OK');
+          JS
+
       - name: Generate iOS project
         run: npx cap add ios
       - name: Deployment target 16.4
