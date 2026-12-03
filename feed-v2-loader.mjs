@@ -144,7 +144,7 @@ function envelope(body,main,p,dyn=null){
  if(!plain(e)||!Array.isArray(e.msgs)||!e.msgs.length||!e.msgs.every(m=>plain(m)&&typeof m.kid==='string'&&plain(m.epk)&&typeof m.epk.x==='string'&&typeof m.epk.y==='string'&&typeof m.iv==='string'&&(typeof m.wk==='string'||typeof m.ct==='string')))fail('envelope fields');
  if(new Set(e.msgs.map(m=>m.kid)).size!==e.msgs.length)fail('duplicate recipient');
  if(main&&(e.v!==2||e.z!==1||typeof e.ct!=='string'||!e.ct||typeof e.iv!=='string'||!e.iv||!e.sid||typeof e.sid!=='string'))fail('main envelope fields');
- if(main&&!approvedRoster(e.msgs.map(m=>m.kid),p,dyn))fail('recipient set');
+ if(main&&!approvedRoster(e.msgs.map(m=>m.kid),p,dyn))fail(dyn&&dyn.size?'recipient set':'recipient set - device-approvals.json could not be read; check the internet connection');
  return e;
 }
 export async function validateFeed(bytes,p,accepted=null,dyn=null){
