@@ -261,3 +261,52 @@ jobs:
             -exportOptionsPlist $RUNNER_TEMP/export.plist \
             -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8 \
             -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID
+      - name: Assign TestFlight groups (Internal + Arsh)
+        if: ${{ inputs.sign_and_upload }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip3 install --quiet PyJWT cryptography
+          python3 - <<'PYEOF'
+          import json, os, time, urllib.request, urllib.error, jwt
+          key_id=os.environ['ASC_KEY_ID']; iss=os.environ['ASC_ISSUER_ID']; p8=os.environ['ASC_KEY_P8']
+          run_no=os.environ['GITHUB_RUN_NUMBER']
+          def token():
+              now=int(time.time())
+              return jwt.encode({'iss':iss,'iat':now,'exp':now+1200,'aud':'appstoreconnect-v1'}, p8, algorithm='ES256', headers={'kid':key_id,'typ':'JWT'})
+          def api(method, path, body=None):
+              req=urllib.request.Request('https://api.appstoreconnect.apple.com'+path, method=method, data=json.dumps(body).encode() if body is not None else None, headers={'Authorization':'Bearer '+token(),'Content-Type':'application/json'})
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      raw=r.read()
+                      return r.status, (json.loads(raw) if raw else {})
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read().decode()[:400]
+          APP='6826170835'; deadline=time.time()+45*60; build=None
+          while time.time()<deadline:
+              st,d=api('GET','/v1/builds?filter[app]='+APP+'&filter[version]='+run_no+'&limit=1')
+              if st==200 and d.get('data'):
+                  b=d['data'][0]; state=b['attributes']['processingState']
+                  print('build',b['id'],'state',state,flush=True)
+                  if state=='VALID': build=b; break
+                  if state in ('FAILED','INVALID'): raise SystemExit('build processing '+state)
+              time.sleep(60)
+          if not build:
+              print('WARN: build not VALID within 45min; group assignment skipped')
+              raise SystemExit(0)
+          bid=build['id']
+          GROUPS={'Internal':'1ba4e1b8-4302-49e3-b137-ce917c20012e','Arsh':'ee18ad02-91f5-458b-9f45-f5d234915321'}
+          for name,gid in GROUPS.items():
+              st,r=api('POST','/v1/betaGroups/'+gid+'/relationships/builds',{'data':[{'type':'builds','id':bid}]})
+              print('assign',name,st,'' if st in (204,409,422) else r,flush=True)
+          st1,r1=api('POST','/v1/betaBuildLocalizations',{'data':{'type':'betaBuildLocalizations','attributes':{'locale':'en-US','whatsNew':'Bug fixes and improvements, including a fix for retail today figures not refreshing.'},'relationships':{'build':{'data':{'type':'builds','id':bid}}}}})
+          print('whatsNew',st1,'' if st1 in (200,201,409,422) else r1,flush=True)
+          st2,r2=api('POST','/v1/betaAppReviewSubmissions',{'data':{'type':'betaAppReviewSubmissions','relationships':{'build':{'data':{'type':'builds','id':bid}}}}})
+          print('reviewSubmission',st2,'' if st2 in (200,201,409,422) else r2,flush=True)
+          st3,d3=api('GET','/v1/builds/'+bid+'?include=betaGroups')
+          names=[g['attributes']['name'] for g in d3.get('included',[]) if g.get('type')=='betaGroups'] if st3==200 else []
+          print('VERIFY groups on build:',names,flush=True)
+          if 'Internal' not in names or 'Arsh' not in names: raise SystemExit('GROUP ASSIGNMENT INCOMPLETE: '+str(names))
+          PYEOF
