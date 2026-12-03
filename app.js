@@ -1209,7 +1209,7 @@ function yesterdayCompose(f,main,head){
  const day=addD(IST(),-1),nav=document.createElement('div');nav.className='yd-view-tabs';nav.setAttribute('aria-label','Overview day');nav.innerHTML='<button data-overview-day="today" aria-pressed="'+(overviewDay==='today')+'">Today</button><button data-overview-day="yesterday" aria-pressed="'+(overviewDay==='yesterday')+'">Yesterday <small>'+esc(new Date(day+'T12:00:00+05:30').toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'}))+'</small></button>';
  if(overviewDay==='yesterday'){
   const glance=[false,true].map(retail=>{const r=yesterdayRecord(retail),channel=retail?'Retail':'Online';return '<button data-d="'+esc(ydRoute({retail,day}))+'"><span>'+channel+'</span><b>'+SV(r.amount===null?'Unavailable':inr(r.amount))+'</b><small>'+(r.kind==='snapshot'?'Snapshot · finality unconfirmed':r.kind==='history'?'Dated history':'Not supplied')+' ↗</small></button>'}).join('');
-  main.innerHTML='<section class="yd-view" aria-label="Yesterday revenue"><div class="yd-intro"><span>REVENUE BY SOURCE</span><h2>'+esc(ydDate(day))+'</h2><p>Each amount belongs to this date only. Online and Retail are also shown separately below.</p></div><div class="yd-glance">'+glance+'</div>'+ydCombined(day)+yesterdayCard(false)+yesterdayCard(true)+'</section>';
+  main.innerHTML='<section class="yd-view" aria-label="Yesterday revenue"><button class="yd-back" type="button" data-overview-day="today">\u2039 Back to today</button><div class="yd-intro"><span>REVENUE BY SOURCE</span><h2>'+esc(ydDate(day))+'</h2><p>Each amount belongs to this date only. Online and Retail are also shown separately below.</p></div><div class="yd-glance">'+glance+'</div>'+ydCombined(day)+yesterdayCard(false)+yesterdayCard(true)+'</section>';
   head.querySelector('h1').textContent='Yesterday.';const sub=head.querySelector('p');if(sub)sub.textContent='Revenue · '+ydDate(day);
  }else{
   const context=main.querySelector('.prior-day-context');if(context){const b=document.createElement('button');b.className='yd-open';b.dataset.overviewDay='yesterday';b.textContent="Open yesterday's revenue ↗";context.prepend(b);}
@@ -1988,6 +1988,7 @@ function mnTodayNums(){const s=data.snapshot,OI=ordInfo(s),RL=rollStale(s),RR=re
 function mnYesterday(refDay){const yi=addD(refDay||IST(),-1),ho=(A(data.history)||[]).find(z=>z.d===yi),hr=(A(data.retailHistory)||[]).find(z=>z.d===yi);
  let o=ho?mnNum(ho.rev):(rollStale(data.snapshot)||(mnDayState().onSt==='stale')?null:mnNum(data.snapshot.revenuePrev));let r=hr?mnNum(hr.rev!=null?hr.rev:hr.sales):null;
  if(r==null&&hr&&hr.by){const v=Object.values(hr.by).map(q=>mnNum(q&&(q.rev!=null?q.rev:q.sales)));if(v.length&&v.every(q=>q!=null))r=v.reduce((a,b)=>a+b,0);}
+ if(r==null){const yrec=typeof yesterdayRecord==='function'?yesterdayRecord(true,yi):null;if(yrec&&yrec.amount!=null)r=mnNum(yrec.amount);}
  return{o,r,comb:o!=null||r!=null?(o||0)+(r||0):null};}
 function mnBillsAll(){const out=[];(A(data.retail&&data.retail.stores)||[]).forEach(st=>(A(st.billList)||[]).forEach(b=>out.push({...b,store:st.name||'Store'})));
  const no=x=>{const m=String(x.no||'').match(/(\d+)/);return m?Number(m[1]):-1;};
