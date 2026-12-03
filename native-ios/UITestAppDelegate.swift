@@ -229,6 +229,8 @@ final class UITestDriver {
           window.fetch = function(url, opts){
             url = String(url);
             function res(code, obj){ return Promise.resolve({ok: code >= 200 && code < 300, status: code, headers: {get: function(){ return null; }}, json: function(){ return Promise.resolve(obj); }}); }
+            if (seed.staticFeed && url.indexOf('feed-archive-v2.json') >= 0) { return Promise.resolve(new Response(seed.staticFeed.archiveRaw, {status: 200, headers: {'content-type': 'application/json'}})); }
+            if (seed.staticFeed && url.indexOf('feed-latest-v1.json') >= 0) { return Promise.resolve(new Response(seed.staticFeed.latestRaw, {status: 200, headers: {'content-type': 'application/json'}})); }
             if (url.indexOf('api.github.com') >= 0) {
               if (url.indexOf('/issues/comments') >= 0) { return res(200, batch); }
               var m = url.match(/\\/issues\\/(\\d+)(\\/comments)?/);
