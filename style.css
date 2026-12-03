@@ -30,6 +30,7 @@ header { display:flex; align-items:center; gap:14px; } .logo { width:56px; heigh
 .app{min-height:100vh;padding-top:env(safe-area-inset-top)}
 body{margin:0}
 .lock{position:relative;z-index:1;padding:60px 4px 20px}.lock .glass{padding:22px;margin-top:18px}
+.lock-badge{width:112px;height:112px;border-radius:50%;background:#101722;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:var(--shadow)}.lock-badge img{width:84px;height:84px;object-fit:contain}
 .lock h1{font-size:30px;margin:14px 0 4px}.lock p{color:var(--ink2);line-height:1.45;margin:6px 0}
 .lock input{width:100%;box-sizing:border-box;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font-size:17px;padding:14px;border-radius:16px;margin-top:12px;outline:0}
 .btn{width:100%;margin-top:14px;border:0;border-radius:16px;background:var(--accent);color:#fff;font-size:17px;font-weight:600;padding:15px;min-height:48px}
