@@ -268,8 +268,9 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          pip3 install --quiet PyJWT cryptography
-          python3 - <<'PYEOF'
+          python3 -m venv /tmp/ascvenv
+          /tmp/ascvenv/bin/pip install --quiet PyJWT cryptography
+          /tmp/ascvenv/bin/python3 - <<'PYEOF'
           import json, os, time, urllib.request, urllib.error, jwt
           key_id=os.environ['ASC_KEY_ID']; iss=os.environ['ASC_ISSUER_ID']; p8=os.environ['ASC_KEY_P8']
           run_no=os.environ['GITHUB_RUN_NUMBER']
