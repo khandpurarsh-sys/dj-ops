@@ -47,7 +47,7 @@ async function buildFeed({gen=1,prev=null,sid='SID-1',payload,mut=null,slimKids,
 }
 const res=(bytes,{status=200,headers={},url,redirected=false}={})=>({ok:status===200,status,redirected,url,headers:{get:k=>headers[k.toLowerCase()]??null},
  body:status!==200?null:{getReader:()=>{let o=0;return{read:async()=>{if(o>=bytes.length)return{done:true};const c=bytes.slice(o,o+65536);o+=c.length;return{done:false,value:c}},cancel:async()=>{}}}}});
-function net(map,log){return async(url,opts)=>{log&&log.push({url,opts});const v=map[url];if(v===undefined)return res(new Uint8Array(),{status:404,url});if(typeof v==='function')return v(url,opts);return res(typeof v==='string'?utf8(v):v,{url});};}
+function net(map,log){return async(url,opts)=>{const clean=url.replace(/([?&])u=\d+$/,'');log&&log.push({url:clean,opts});const v=map[clean]!==undefined?map[clean]:map[url];if(v===undefined)return res(new Uint8Array(),{status:404,url});if(typeof v==='function')return v(url,opts);return res(typeof v==='string'?utf8(v):v,{url});};}
 function memStore(){let rec=null;return{get rec(){return rec},set rec(v){rec=v},async read(){return rec},async commit(r){if(rec&&(rec.generation>r.generation||(rec.generation===r.generation&&rec.feedSha256!==r.feedSha256)))throw Error('Static v2: concurrent acceptance conflict');rec=r}}}
 const decrypt=(e,max)=>decryptPayload(e,privA,kidA,{maxPlaintextBytes:max});
 const FEEDURL=BASE+'feed-v2.json',APPRURL=BASE+'device-approvals.json';
