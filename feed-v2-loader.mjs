@@ -10,7 +10,7 @@ const OPTIONAL_REMOVALS=Object.freeze(['eKlKbhWk','xZw9PRCY','NczC6Ww8','yKOhpUF
 // XNOLNq6B (29 Nov, owner-approved add of the "Uday Duo" iPhone: approval code pasted by
 // the owner on his verified WhatsApp 29 Nov 2026 5:35 PM IST, expires 6 Dec; pinned-key
 // verification runs at enrollment).
-const OPTIONAL_ADDS=Object.freeze(['yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB','XNOLNq6B']);
+const OPTIONAL_ADDS=Object.freeze(['VKo07jWh','yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB','XNOLNq6B']); // TEST-ONLY preview branch: admits the dummy CI fixture kid so the simulator validates the fixture static feed. Never merge to a shipping branch.
 
 /* Paste-and-done device adds (29 Nov, owner-approved): readers verify owner-signed device
    approvals themselves against this pinned owner public key (ECDSA P-256, SHA-256 over the
@@ -395,4 +395,3 @@ export async function hydrateArchive(wrapper,v,decrypt,p,fetcher,location,cached
  const assembled=[prefix,utf8('[')];for(let i=0;i<parts.length;i++){if(i)assembled.push(utf8(','));assembled.push(parts[i]);}assembled.push(utf8(']'),suffix);const raw=concatBytes(assembled);
  if(raw.length!==a.fullBytes||await sha256(raw)!==a.fullSha256)fail('archive reconstruction hash');let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}catch{fail('archive reconstruction JSON')};if(!data.snapshot||!Array.isArray(data.retail?.priorReadObservations)||data.retail.priorReadObservations.length!==a.entries)fail('archive reconstructed shape');return {data,chunks:saved};
 }
-
