@@ -89,6 +89,22 @@ export function resolveV2Endpoint(p,location){
  if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath)||url.origin!==p.origin||url.pathname!==p.basePath+V2_ENDPOINT_NAME)fail('v2 endpoint not pinned');
  return url.href;
 }
+export const LATEST_ENDPOINT_NAME='feed-latest-v1.json';
+export function resolveLatestEndpoint(p,location){
+ const here=new URL(location),url=new URL(LATEST_ENDPOINT_NAME,here);
+ if(here.origin!==p.origin||!here.pathname.startsWith(p.basePath)||url.origin!==p.origin||url.pathname!==p.basePath+LATEST_ENDPOINT_NAME)fail('latest endpoint not pinned');
+ return url.href;
+}
+function validateLatestFeed(bytes,policy,saved){
+ const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+ if(text.length>policy.maxFeedBytes)fail('latest feed too large');
+ const w=JSON.parse(text);
+ if(!w||w.kind!=='latest'||!integer(w.version)||!integer(w.generation))fail('latest wrapper');
+ if(!w.rows||!w.rows['1']||typeof w.rows['1'].body!=='string')fail('latest rows');
+ if(!w.archive||typeof w.archive.generation!=='number'||typeof w.archive.fullSha256!=='string')fail('latest archive ref');
+ if(saved&&saved.line===V2_LINE&&typeof saved.generation==='number'&&w.generation<saved.generation)fail('latest generation rollback');
+ return{feed:w};
+}
 function pointerFrom(bytes){try{const j=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));return plain(j)&&j.next===V2_ENDPOINT_NAME?V2_ENDPOINT_NAME:null}catch{return null}}
 /* Accepted-state checks for a feed read from the v2 endpoint (validateFeed runs with
    accepted=null there; this re-imposes anti-rollback, conflict, ancestry and aux
@@ -128,7 +144,7 @@ function envelope(body,main,p,dyn=null){
  if(!plain(e)||!Array.isArray(e.msgs)||!e.msgs.length||!e.msgs.every(m=>plain(m)&&typeof m.kid==='string'&&plain(m.epk)&&typeof m.epk.x==='string'&&typeof m.epk.y==='string'&&typeof m.iv==='string'&&(typeof m.wk==='string'||typeof m.ct==='string')))fail('envelope fields');
  if(new Set(e.msgs.map(m=>m.kid)).size!==e.msgs.length)fail('duplicate recipient');
  if(main&&(e.v!==2||e.z!==1||typeof e.ct!=='string'||!e.ct||typeof e.iv!=='string'||!e.iv||!e.sid||typeof e.sid!=='string'))fail('main envelope fields');
- if(main&&!approvedRoster(e.msgs.map(m=>m.kid),p,dyn))fail('recipient set');
+ if(main&&!approvedRoster(e.msgs.map(m=>m.kid),p,dyn))fail(dyn&&dyn.size?'recipient set':'recipient set - device-approvals.json could not be read; check the internet connection');
  return e;
 }
 export async function validateFeed(bytes,p,accepted=null,dyn=null){
@@ -183,7 +199,8 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
     failure (404/offline/malformed) the fresh map is empty and the last-good cached file,
     re-verified signature-by-signature on every use, still governs saved-data validation. */
  const approvalsUrl=()=>{const u=new URL(APPROVALS_PATH,new URL(policy.basePath,policy.origin));if(u.origin!==policy.origin||u.pathname!==policy.basePath+APPROVALS_PATH)fail('approvals endpoint not pinned');return u.href;};
- const fetchApprovals=async()=>{let bytes;try{bytes=await fetchBounded(approvalsUrl(),{...policy,maxFeedBytes:APPROVALS_MAX_BYTES},fetcher);}catch{return null;}
+ const bust=u=>u+(u.includes('?')?'&':'?')+'u='+Date.now();
+ const fetchApprovals=async()=>{let bytes;try{bytes=await fetchBounded(bust(approvalsUrl()),{...policy,maxFeedBytes:APPROVALS_MAX_BYTES},fetcher);}catch{return null;}
   let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return null;}
   const map=await approvalsFromText(text);return map?{map,text}:null;};
  /* Feed selection for load()/loadLatestFirst(). Without a pointer and without a saved
@@ -194,7 +211,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
   const onV2=!!(saved&&saved.line===V2_LINE);
   if(!onV2&&pointerFrom(v1bytes)!==V2_ENDPOINT_NAME){const v=await validateFeed(v1bytes,policy,saved,dyn);return{v,decoded:decode?(await decodeValidated(v,decrypt,policy,fetcher,location,null,dyn)):null,line:null};}
   try{
-   const v2bytes=await fetchBounded(resolveV2Endpoint(policy,location),policy,fetcher);
+   const v2bytes=await fetchBounded(bust(resolveV2Endpoint(policy,location)),policy,fetcher);
    const v2v=await validateFeed(v2bytes,policy,null,dyn);
    const v1v=onV2?null:await validateFeed(v1bytes,policy,saved,dyn);
    acceptedCheckV2(v2v,saved,v1v);
@@ -206,8 +223,8 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
   }};
  return{async load(){checkPolicy(policy);const saved=await store.read(policy.repo);
  const run=async()=>{let appr=null;try{
-  const [bytes,a]=await Promise.all([fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);appr=a;
-  const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn),v=sel.v,decoded=sel.decoded;
+  const onV2line=!!(saved&&saved.line===V2_LINE);const [bytes,a]=await Promise.all([onV2line?null:fetchBounded(bust(resolveEndpoint(policy,location)),policy,fetcher),fetchApprovals()]);appr=a;
+  const dyn=unionApprovals(await approvalsFromText(saved&&saved.approvals),appr?appr.map:null),sel=await selectFeed(bytes,saved,dyn),v=sel.v,decoded=sel.decoded;
   const record=stateFrom(v);if(sel.line)record.line=sel.line;if(decoded.chunks)record.archiveChunks=decoded.chunks;const apText=appr?appr.text:(saved&&saved.approvals);if(apText)record.approvals=apText;await store.commit(record);return{data:decoded.data,feed:v.feed,body:v.feed.rows['3'].body,record,stale:false,status:''};
  }catch(error){
   const latest=await store.read(policy.repo);if(!latest)throw error;
@@ -223,8 +240,27 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
      60-chunk archive hydrate (every per-chunk check, in order) continues in the background;
      the record with its chunk cache is committed only after the complete verified
      reconstruction, and the quick paint runs the full manifest checks first. */
-  const [bytes,appr]=await Promise.all([fetchBounded(resolveEndpoint(policy,location),policy,fetcher),fetchApprovals()]);
-  const dyn=appr?appr.map:null,sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
+  const onV2line=!!(saved&&saved.line===V2_LINE);
+  /* Tiny latest feed first (~5KB): fresh today figures paint within ~1s while the full
+     archive flow below still runs and delivers history. Any failure falls through to the
+     archive path unchanged; the archive cross-check runs when the archive lands. */
+  let latestPaint=null;
+  if(onV2line){try{
+   const lb=await fetchBounded(bust(resolveLatestEndpoint(policy,location)),policy,fetcher);
+   const lw=await validateLatestFeed(lb,policy,saved);
+   const ld=await decrypt(JSON.parse(lw.feed.rows['1'].body),policy.maxPlaintextBytes);
+   if(ld&&ld.schema==='djops-latest-v1'){
+    let svData=null;try{const sv=await this.loadSaved();svData=sv&&sv.data?sv.data:null;}catch(e){}
+    latestPaint={wrap:lw,data:svData?Object.assign({},svData,ld):ld};
+    try{if(onHistory)onHistory({data:latestPaint.data,record:null,latest:true});}catch{}
+   }
+  }catch(e){}}const [bytes,appr]=await Promise.all([onV2line?null:fetchBounded(bust(resolveEndpoint(policy,location)),policy,fetcher),fetchApprovals()]);
+  const dyn=unionApprovals(await approvalsFromText(saved&&saved.approvals),appr?appr.map:null),sel=await selectFeed(bytes,saved,dyn,false),v=sel.v;
+  let latestNote='';
+  if(latestPaint){try{
+   const a=latestPaint.wrap.feed.archive;
+   if(a.generation!==v.feed.generation||a.feedSha256!==v.hash)latestNote=' Latest feed is ahead of the archive; archive catches up on the next run.';
+  }catch(e){}}
   const withLine=r=>{if(sel.line)r.line=sel.line;return r;};
   const [full,slim]=await Promise.all([decrypt(JSON.parse(v.feed.rows['3'].body),policy.maxPlaintextBytes),decrypt(JSON.parse(v.feed.rows['1'].body),policy.maxPlaintextBytes)]);
   if(!plain(full)||!plain(slim)||JSON.stringify(full)!==JSON.stringify(slim))fail('decrypted variants mismatch');
@@ -246,7 +282,7 @@ export function createV2Loader({policy,store,fetcher=fetch,location,decrypt}){
     try{if(onHistory)onHistory({data:vd.data,record:rec,fellBack:'v1'})}catch{}return;
    }catch(fe){try{if(onHistory)onHistory({error:fe})}catch{}return;}}
    try{if(onHistory)onHistory({error:e})}catch{}}})();
-  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:withLine(stateFrom(v)),stale:false,status:'Latest figures. Loading history in the background...',history:'pending'};
+  return{data:quick,feed:v.feed,body:v.feed.rows['3'].body,record:withLine(stateFrom(v)),stale:false,status:'Latest figures. Loading history in the background...'+latestNote,history:'pending'};
  },async loadSaved(){checkPolicy(policy);const latest=await store.read(policy.repo);if(!latest)return null;
   /* Instant-paint path: no network. Same verified pipeline as the stale branch above -
      the saved wire state is rehashed, revalidated and re-decrypted, never trusted blindly.
@@ -359,3 +395,4 @@ export async function hydrateArchive(wrapper,v,decrypt,p,fetcher,location,cached
  const assembled=[prefix,utf8('[')];for(let i=0;i<parts.length;i++){if(i)assembled.push(utf8(','));assembled.push(parts[i]);}assembled.push(utf8(']'),suffix);const raw=concatBytes(assembled);
  if(raw.length!==a.fullBytes||await sha256(raw)!==a.fullSha256)fail('archive reconstruction hash');let data;try{data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(raw))}catch{fail('archive reconstruction JSON')};if(!data.snapshot||!Array.isArray(data.retail?.priorReadObservations)||data.retail.priorReadObservations.length!==a.entries)fail('archive reconstructed shape');return {data,chunks:saved};
 }
+
