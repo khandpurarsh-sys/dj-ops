@@ -1716,6 +1716,7 @@ body.lay-halo.noanim .halo-menu-symbol i{transition:none!important}
 /* Destinations must sit above the outside-dismiss layer, not behind it. */
 :root[data-th] body.lay-halo .halo-menu-panel{z-index:94}
 /* A focused yesterday view, with a separate ledger for each source. */
+.yd-back{display:inline-block;margin:0 0 14px;padding:9px 14px;border:1px solid var(--atelier-line,#3a3f4b);border-radius:12px;background:none;color:inherit;font-size:14px;cursor:pointer;font-family:inherit}
 .yd-view-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border:1px solid var(--atelier-line);border-radius:17px;margin:0 0 26px;background:var(--atelier-wash)}
 :root[data-th] body.lay-halo .yd-view-tabs button{min-height:48px;border:0;background:none;color:var(--ink2);font-size:15px;border-radius:12px}
 :root[data-th] body.lay-halo .yd-view-tabs button[aria-pressed=true]{background:var(--atelier-solid);color:var(--atelier-gold);font-weight:650;box-shadow:0 1px 5px #0001}
