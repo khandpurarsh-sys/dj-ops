@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Add prathamsinghkhandpur@gmail.com to external beta group(s), then re-query
+      - name: Add prathamsinghkhandpur@gmail.com to the Arsh beta group (v2)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
           pip install --quiet pyjwt cryptography
-          python3 - <<'PY'
+          python3 - <<'PYEOF'
           import os, time, json, urllib.request, urllib.parse, jwt
           now = int(time.time())
           tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 910, "aud": "appstoreconnect-v1"},
@@ -36,28 +36,21 @@ jobs:
           st, apps = call("GET", "/v1/apps", **{"filter[bundleId]": "com.arsh.djops", "fields[apps]": "name,bundleId"})
           app_id = apps["data"][0]["id"]
           print("APP", apps["data"][0]["attributes"].get("name"), app_id)
-          st, res = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {"email": EMAIL}}})
-          if st == 409:
-              print("TESTER EXISTS, looking up")
-              st, res = call("GET", "/v1/betaTesters", **{"filter[email]": EMAIL})
-              tid = res["data"][0]["id"] if res.get("data") else None
-          else:
-              print("CREATE TESTER", st)
-              tid = res.get("data", {}).get("id") if isinstance(res, dict) else None
-          print("TESTER_ID", tid)
-          if not tid:
-              print("FATAL no tester id", res); raise SystemExit(1)
-          st, g = call("GET", "/v1/apps/" + app_id + "/betaGroups", **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled", "limit": "20"})
-          groups = g.get("data", [])
-          for x in groups:
+          st, g = call("GET", "/v1/apps/" + app_id + "/betaGroups", **{"fields[betaGroups]": "name,isInternalGroup", "limit": "20"})
+          gid = None
+          for x in g.get("data", []):
               print("GROUP", x["id"], x["attributes"].get("name"), "internal:", x["attributes"].get("isInternalGroup"))
-          targets = [x for x in groups if not x["attributes"].get("isInternalGroup")]
-          for x in targets:
-              st, r = call("POST", "/v1/betaGroups/" + x["id"] + "/relationships/betaTesters",
-                           {"data": [{"type": "betaTesters", "id": tid}]})
-              print("ADD_TO_GROUP", x["attributes"].get("name"), st, (r if st != 204 else "OK"))
-          for x in targets:
-              st, bt = call("GET", "/v1/betaGroups/" + x["id"] + "/betaTesters", **{"fields[betaTesters]": "email,state,inviteType", "limit": "25"})
-              names = [(y["attributes"].get("email"), y["attributes"].get("state")) for y in (bt or {}).get("data", [])] if isinstance(bt, dict) else bt
-              print("GROUPTESTERS", x["attributes"].get("name"), names)
-          PY
+              if x["attributes"].get("name") == "Arsh":
+                  gid = x["id"]
+          print("TARGET_GROUP", gid)
+          st, res = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
+                          "attributes": {"email": EMAIL},
+                          "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
+          print("CREATE_WITH_GROUP", st, json.dumps(res)[:400] if isinstance(res, (dict, str)) else res)
+          st, bt = call("GET", "/v1/betaGroups/" + gid + "/betaTesters", **{"fields[betaTesters]": "email,state,inviteType", "limit": "25"})
+          names = [(y["attributes"].get("email"), y["attributes"].get("state")) for y in (bt or {}).get("data", [])] if isinstance(bt, dict) else bt
+          print("GROUPTESTERS Arsh", names)
+          st, bb = call("GET", "/v1/betaGroups/" + gid + "/builds", **{"fields[builds]": "version,processingState,expired", "limit": "10"})
+          vers = [(y["attributes"].get("version"), y["attributes"].get("processingState"), y["attributes"].get("expired")) for y in (bb or {}).get("data", [])] if isinstance(bb, dict) else bb
+          print("GROUPBUILDS Arsh", vers)
+          PYEOF
