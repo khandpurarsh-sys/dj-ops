@@ -10,7 +10,7 @@ const OPTIONAL_REMOVALS=Object.freeze(['eKlKbhWk','xZw9PRCY','NczC6Ww8','yKOhpUF
 // XNOLNq6B (29 Nov, owner-approved add of the "Uday Duo" iPhone: approval code pasted by
 // the owner on his verified WhatsApp 29 Nov 2026 5:35 PM IST, expires 6 Dec; pinned-key
 // verification runs at enrollment).
-const OPTIONAL_ADDS=Object.freeze(['VKo07jWh','yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB','XNOLNq6B']); // TEST-ONLY preview branch: admits the dummy CI fixture kid so the simulator validates the fixture static feed. Never merge to a shipping branch.
+const OPTIONAL_ADDS=Object.freeze(['VKo07jWh','yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB','XNOLNq6B','GPgu6D7h','hQ0x2AGF']); // TEST-ONLY preview branch: admits the dummy CI fixture kid so the simulator validates the fixture static feed. Never merge to a shipping branch.
 
 /* Paste-and-done device adds (29 Nov, owner-approved): readers verify owner-signed device
    approvals themselves against this pinned owner public key (ECDSA P-256, SHA-256 over the
