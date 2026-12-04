@@ -1,0 +1,63 @@
+name: ASC add tester Pratham to DJ Ops groups
+on:
+  workflow_dispatch:
+  push:
+    branches: [asc-tester-pratham]
+permissions:
+  contents: read
+jobs:
+  addtester:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Add prathamsinghkhandpur@gmail.com to external beta group(s), then re-query
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install --quiet pyjwt cryptography
+          python3 - <<'PY'
+          import os, time, json, urllib.request, urllib.parse, jwt
+          now = int(time.time())
+          tok = jwt.encode({"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 910, "aud": "appstoreconnect-v1"},
+                           os.environ["ASC_KEY_P8"], algorithm="ES256", headers={"kid": os.environ["ASC_KEY_ID"], "typ": "JWT"})
+          EMAIL = "prathamsinghkhandpur@gmail.com"
+          def call(method, path, body=None, **q):
+              url = "https://api.appstoreconnect.apple.com" + path + ("?" + urllib.parse.urlencode(q) if q else "")
+              data = json.dumps(body).encode() if body is not None else None
+              req = urllib.request.Request(url, data=data,
+                      headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"}, method=method)
+              try:
+                  r = urllib.request.urlopen(req, timeout=30)
+                  return r.status, json.load(r) if r.status != 204 else {}
+              except urllib.error.HTTPError as e:
+                  return e.code, e.read()[:600].decode("utf-8", "replace")
+          st, apps = call("GET", "/v1/apps", **{"filter[bundleId]": "com.arsh.djops", "fields[apps]": "name,bundleId"})
+          app_id = apps["data"][0]["id"]
+          print("APP", apps["data"][0]["attributes"].get("name"), app_id)
+          st, res = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters", "attributes": {"email": EMAIL}}})
+          if st == 409:
+              print("TESTER EXISTS, looking up")
+              st, res = call("GET", "/v1/betaTesters", **{"filter[email]": EMAIL})
+              tid = res["data"][0]["id"] if res.get("data") else None
+          else:
+              print("CREATE TESTER", st)
+              tid = res.get("data", {}).get("id") if isinstance(res, dict) else None
+          print("TESTER_ID", tid)
+          if not tid:
+              print("FATAL no tester id", res); raise SystemExit(1)
+          st, g = call("GET", "/v1/apps/" + app_id + "/betaGroups", **{"fields[betaGroups]": "name,isInternalGroup,publicLinkEnabled", "limit": "20"})
+          groups = g.get("data", [])
+          for x in groups:
+              print("GROUP", x["id"], x["attributes"].get("name"), "internal:", x["attributes"].get("isInternalGroup"))
+          targets = [x for x in groups if not x["attributes"].get("isInternalGroup")]
+          for x in targets:
+              st, r = call("POST", "/v1/betaGroups/" + x["id"] + "/relationships/betaTesters",
+                           {"data": [{"type": "betaTesters", "id": tid}]})
+              print("ADD_TO_GROUP", x["attributes"].get("name"), st, (r if st != 204 else "OK"))
+          for x in targets:
+              st, bt = call("GET", "/v1/betaGroups/" + x["id"] + "/betaTesters", **{"fields[betaTesters]": "email,state,inviteType", "limit": "25"})
+              names = [(y["attributes"].get("email"), y["attributes"].get("state")) for y in (bt or {}).get("data", [])] if isinstance(bt, dict) else bt
+              print("GROUPTESTERS", x["attributes"].get("name"), names)
+          PY
