@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Add prathamsinghkhandpur@gmail.com to the Arsh beta group (v2)
+      - name: Resend invite to prathamsinghkhandpur@gmail.com (v3)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -35,22 +35,20 @@ jobs:
                   return e.code, e.read()[:600].decode("utf-8", "replace")
           st, apps = call("GET", "/v1/apps", **{"filter[bundleId]": "com.arsh.djops", "fields[apps]": "name,bundleId"})
           app_id = apps["data"][0]["id"]
-          print("APP", apps["data"][0]["attributes"].get("name"), app_id)
           st, g = call("GET", "/v1/apps/" + app_id + "/betaGroups", **{"fields[betaGroups]": "name,isInternalGroup", "limit": "20"})
-          gid = None
-          for x in g.get("data", []):
-              print("GROUP", x["id"], x["attributes"].get("name"), "internal:", x["attributes"].get("isInternalGroup"))
-              if x["attributes"].get("name") == "Arsh":
-                  gid = x["id"]
-          print("TARGET_GROUP", gid)
-          st, res = call("POST", "/v1/betaTesters", {"data": {"type": "betaTesters",
-                          "attributes": {"email": EMAIL},
-                          "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": gid}]}}}})
-          print("CREATE_WITH_GROUP", st, json.dumps(res)[:400] if isinstance(res, (dict, str)) else res)
+          gid = next(x["id"] for x in g.get("data", []) if x["attributes"].get("name") == "Arsh")
           st, bt = call("GET", "/v1/betaGroups/" + gid + "/betaTesters", **{"fields[betaTesters]": "email,state,inviteType", "limit": "25"})
-          names = [(y["attributes"].get("email"), y["attributes"].get("state")) for y in (bt or {}).get("data", [])] if isinstance(bt, dict) else bt
-          print("GROUPTESTERS Arsh", names)
-          st, bb = call("GET", "/v1/betaGroups/" + gid + "/builds", **{"fields[builds]": "version,processingState,expired", "limit": "10"})
-          vers = [(y["attributes"].get("version"), y["attributes"].get("processingState"), y["attributes"].get("expired")) for y in (bb or {}).get("data", [])] if isinstance(bb, dict) else bb
-          print("GROUPBUILDS Arsh", vers)
+          testers = [(y["id"], y["attributes"].get("email"), y["attributes"].get("state")) for y in (bt or {}).get("data", [])] if isinstance(bt, dict) else bt
+          print("GROUPTESTERS Arsh", testers)
+          tid = next((t[0] for t in testers if t[1] == EMAIL), None)
+          state = next((t[2] for t in testers if t[1] == EMAIL), None)
+          print("TESTER_ID", tid, "STATE", state)
+          if not tid:
+              print("FATAL tester not in group"); raise SystemExit(1)
+          st, inv = call("POST", "/v1/betaInvitations", {"data": {"type": "betaInvitations",
+                          "relationships": {"app": {"data": {"type": "apps", "id": app_id}},
+                                            "betaTester": {"data": {"type": "betaTesters", "id": tid}}}}})
+          print("RESEND", st, json.dumps(inv)[:400] if isinstance(inv, (dict, str)) else inv)
+          st, bt2 = call("GET", "/v1/betaGroups/" + gid + "/betaTesters", **{"fields[betaTesters]": "email,state", "limit": "25"})
+          print("AFTER", [(y["attributes"].get("email"), y["attributes"].get("state")) for y in (bt2 or {}).get("data", [])] if isinstance(bt2, dict) else bt2)
           PYEOF
