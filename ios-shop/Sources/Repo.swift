@@ -123,6 +123,7 @@ import SwiftUI
         lastCatalogRead = Date()
         Task {
             await refreshHomeOrder()
+            _ = await FlatLays.Remote.sync()
             do {
                 let raw = try await Self.get(Feed.productsURL)
                 let list = try await Self.enrich(Feed.parseProducts(raw))

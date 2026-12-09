@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /** Bundled flat-lay photo per product handle (Android Feed.FLAT_RES parity). */
 enum FlatLays {
@@ -182,8 +183,63 @@ enum FlatLays {
         "the-kingswood-emerald": "flat_kingswood.jpg",
     ]
     static func path(_ handle: String) -> String? {
-        guard let f = files[handle] else { return nil }
-        let ns = f as NSString
-        return Bundle.main.path(forResource: ns.deletingPathExtension, ofType: ns.pathExtension)
+        if let f = files[handle] {
+            let ns = f as NSString
+            if let b = Bundle.main.path(forResource: ns.deletingPathExtension, ofType: ns.pathExtension) { return b }
+        }
+        return Remote.path(handle)
+    }
+
+    /** 324: flat lays for products launched after this build. A small manifest on the free
+     *  dj-shop-order Pages site lists handle -> file; files are cached on the device and used
+     *  only when no bundled flat lay exists. No manifest or a bad file = nothing changes. */
+    enum Remote {
+        static let base = URL(string: "https://khandpurarsh-sys.github.io/dj-shop-order/flatlays/")!
+        static let maxBytes = 4 * 1024 * 1024
+        private static var dir: URL {
+            let d = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("flatlays", isDirectory: true)
+            try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+            return d
+        }
+        static func valid(_ handle: String) -> Bool {
+            !handle.isEmpty && handle.count <= 120 && handle.range(of: "^[a-z0-9][a-z0-9-]*$", options: .regularExpression) != nil
+        }
+        static func validName(_ name: String) -> Bool {
+            !name.isEmpty && name.count <= 160 && !name.contains("/") && !name.contains("..") && !name.contains(":") && !name.contains("?")
+        }
+        static func path(_ handle: String) -> String? {
+            guard valid(handle) else { return nil }
+            let u = dir.appendingPathComponent(handle + ".img")
+            return FileManager.default.fileExists(atPath: u.path) ? u.path : nil
+        }
+        /** Returns true when at least one file changed. */
+        @discardableResult static func sync(defaults: UserDefaults = .standard) async -> Bool {
+            var req = URLRequest(url: base.appendingPathComponent("index.json"))
+            req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+            req.timeoutInterval = 8
+            guard let (data, resp) = try? await URLSession.shared.data(for: req),
+                  (resp as? HTTPURLResponse)?.statusCode == 200,
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let files = obj["files"] as? [String: String] else { return false }
+            var seen = defaults.dictionary(forKey: "djshop.flatRemote") as? [String: String] ?? [:]
+            var changed = false
+            for (handle, name) in files where valid(handle) && validName(name) && seen[handle] != name {
+                guard let url = URL(string: name, relativeTo: base), url.host == base.host else { continue }
+                var r = URLRequest(url: url)
+                r.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+                r.timeoutInterval = 20
+                guard let (bytes, rr) = try? await URLSession.shared.data(for: r),
+                      (rr as? HTTPURLResponse)?.statusCode == 200,
+                      bytes.count > 1000, bytes.count <= maxBytes,
+                      UIImage(data: bytes) != nil else { continue }
+                let dest = dir.appendingPathComponent(handle + ".img")
+                if (try? bytes.write(to: dest, options: .atomic)) != nil {
+                    seen[handle] = name
+                    changed = true
+                }
+            }
+            if changed { defaults.set(seen, forKey: "djshop.flatRemote") }
+            return changed
+        }
     }
 }

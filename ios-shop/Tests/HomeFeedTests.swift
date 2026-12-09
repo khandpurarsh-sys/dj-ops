@@ -52,6 +52,16 @@ final class HomeFeedTests: XCTestCase {
         XCTAssertEqual(14, Feed.parseHomeOrder(Data(#"{"fields":{}}"#.utf8))?.pinNewDays)
     }
 
+    func testRemoteFlatLayNames() {
+        XCTAssertTrue(FlatLays.Remote.valid("the-berkshire-huntsman"))
+        XCTAssertFalse(FlatLays.Remote.valid("../x"))
+        XCTAssertFalse(FlatLays.Remote.valid("Bad Handle"))
+        XCTAssertTrue(FlatLays.Remote.validName("the-berkshire-huntsman-1.webp"))
+        XCTAssertFalse(FlatLays.Remote.validName("../evil.webp"))
+        XCTAssertFalse(FlatLays.Remote.validName("https://evil.example/a.webp"))
+        XCTAssertNil(FlatLays.path("handle-with-no-flat-lay-anywhere"))
+    }
+
     func testHomeOrderParseAndArrange() {
         let json = #"{"name":"x","fields":{"order":{"arrayValue":{"values":[{"stringValue":"h2"},{"stringValue":"h1"},{"stringValue":"h3"}]}},"hidden":{"arrayValue":{"values":[{"stringValue":"h3"}]}}}}"#
         let o = Feed.parseHomeOrder(Data(json.utf8))
