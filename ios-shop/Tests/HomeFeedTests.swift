@@ -35,6 +35,23 @@ final class HomeFeedTests: XCTestCase {
         XCTAssertEqual([3], Feed.remainingProducts(all, [all[0], all[1]]).map { $0.id })
     }
 
+    func testRecentLaunchesPinnedUnderHero() {
+        let now = Feed.isoDate("2026-12-09T12:00:00+05:30")!
+        let a = mk(1, "2026-11-01T10:00:00+05:30"), b = mk(2, "2026-12-08T15:13:15+05:30")
+        let c = mk(3, "2026-12-01T10:00:00+05:30"), d = mk(4, "2026-10-01T10:00:00+05:30")
+        let all = [a, b, c, d]
+        // b and c are listed in the saved order but launched within 14 days: they lead, newest first.
+        let o = Feed.HomeOrder(order: ["h4", "h1", "h3", "h2"], hidden: [])
+        XCTAssertEqual([2, 3, 4, 1], Feed.arranged(all, o, now: now).map { $0.id })
+        // pinNewDays 0 switches the rule off: exactly the saved order.
+        XCTAssertEqual([4, 1, 3, 2], Feed.arranged(all, Feed.HomeOrder(order: ["h4", "h1", "h3", "h2"], hidden: [], pinNewDays: 0), now: now).map { $0.id })
+        // Hidden still wins over the pin.
+        XCTAssertEqual([3, 4, 1], Feed.arranged(all, Feed.HomeOrder(order: ["h4", "h1", "h3", "h2"], hidden: ["h2"]), now: now).map { $0.id })
+        let json = #"{"fields":{"order":{"arrayValue":{"values":[{"stringValue":"h1"}]}},"pinNewDays":{"integerValue":"30"}}}"#
+        XCTAssertEqual(30, Feed.parseHomeOrder(Data(json.utf8))?.pinNewDays)
+        XCTAssertEqual(14, Feed.parseHomeOrder(Data(#"{"fields":{}}"#.utf8))?.pinNewDays)
+    }
+
     func testHomeOrderParseAndArrange() {
         let json = #"{"name":"x","fields":{"order":{"arrayValue":{"values":[{"stringValue":"h2"},{"stringValue":"h1"},{"stringValue":"h3"}]}},"hidden":{"arrayValue":{"values":[{"stringValue":"h3"}]}}}}"#
         let o = Feed.parseHomeOrder(Data(json.utf8))

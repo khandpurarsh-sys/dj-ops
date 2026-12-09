@@ -284,6 +284,9 @@ extension Feed {
     struct HomeOrder: Equatable {
         let order: [String]
         let hidden: Set<String>
+        /** 323: products created in the last N days lead the home feed, newest first, even when the
+         *  saved order lists them. Firestore field pinNewDays; 0 = off; absent = 14. */
+        var pinNewDays: Int = 14
     }
 
     /** Parse the Firestore REST document. nil when the body is not a homeOrder document. */
@@ -294,19 +297,40 @@ extension Feed {
             let arr = ((fields[key] as? [String: Any])?["arrayValue"] as? [String: Any])?["values"] as? [[String: Any]] ?? []
             return arr.compactMap { $0["stringValue"] as? String }
         }
-        return HomeOrder(order: strings("order"), hidden: Set(strings("hidden")))
+        var pin = 14
+        if let f = fields["pinNewDays"] as? [String: Any] {
+            if let v = f["integerValue"] as? String, let n = Int(v) { pin = n }
+            else if let n = f["integerValue"] as? Int { pin = n }
+            else if let d = f["doubleValue"] as? Double { pin = Int(d) }
+        }
+        return HomeOrder(order: strings("order"), hidden: Set(strings("hidden")), pinNewDays: max(0, min(pin, 365)))
     }
 
     /** Home grid order. Products the saved list does not know (new Shopify listings) stay on top,
      *  newest first; then the saved list in its order; hidden handles are dropped. With no saved
      *  order this is exactly newest-first, as before. */
-    static func arranged(_ products: [DjProduct], _ o: HomeOrder?) -> [DjProduct] {
+    static func arranged(_ products: [DjProduct], _ o: HomeOrder?, now: Date = Date()) -> [DjProduct] {
         let newestFirst = products.sorted { $0.createdAt > $1.createdAt }
         guard let o = o, !o.order.isEmpty else { return newestFirst }
         let rank = Dictionary(o.order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
         let fresh = newestFirst.filter { rank[$0.handle] == nil }
         let listed = newestFirst.filter { rank[$0.handle] != nil }.sorted { rank[$0.handle]! < rank[$1.handle]! }
-        return (fresh + listed).filter { !o.hidden.contains($0.handle) }
+        let all = (fresh + listed).filter { !o.hidden.contains($0.handle) }
+        guard o.pinNewDays > 0 else { return all }
+        // 323: a recent launch leads (newest first) even if the saved order already lists it.
+        let cutoff = now.addingTimeInterval(-Double(o.pinNewDays) * 86400)
+        func recent(_ p: DjProduct) -> Bool {
+            guard let d = isoDate(p.createdAt) else { return false }
+            return d >= cutoff && d <= now.addingTimeInterval(86400)
+        }
+        let pinned = all.filter(recent).sorted { $0.createdAt > $1.createdAt }
+        let pinnedIds = Set(pinned.map { $0.handle })
+        return pinned + all.filter { !pinnedIds.contains($0.handle) }
+    }
+
+    static func isoDate(_ s: String) -> Date? {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
     }
 
     /** Trim, lowercase, split on whitespace. */

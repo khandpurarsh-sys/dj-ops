@@ -83,6 +83,14 @@ import SwiftUI
     /** 322: called each time the app becomes active, so a saved order shows without a cold start. */
     func refreshOrder() { Task { await refreshHomeOrder() } }
 
+    /** 323: the catalog is re-read on resume too (at most every 5 minutes), so a product launched on
+     *  the website while the app sat in the background shows without a cold start. */
+    private var lastCatalogRead = Date.distantPast
+    func refreshOnResume() {
+        refreshOrder()
+        if Date().timeIntervalSince(lastCatalogRead) > 300 { refresh() }
+    }
+
     /** Test seam: inject already-parsed products without network. */
     func seed(_ list: [DjProduct]) { products = list; loaded = true; failed = false }
 
@@ -112,6 +120,7 @@ import SwiftUI
     }
 
     func refresh() {
+        lastCatalogRead = Date()
         Task {
             await refreshHomeOrder()
             do {

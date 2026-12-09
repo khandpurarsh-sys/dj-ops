@@ -101,7 +101,7 @@ struct RootView: View {
         .animation(DjAnim.enabled ? .spring(response: 0.38, dampingFraction: 0.82) : nil, value: menuOpen)
         .background(Color.white.ignoresSafeArea()) // 224: no system-colour edge during slides
         .onAppear { repo.refresh(); Account.shared.attach(bag) }
-        .onChange(of: scenePhase) { _, p in if p == .active { repo.refreshOrder() } }
+        .onChange(of: scenePhase) { _, p in if p == .active { repo.refreshOnResume() } }
     }
 
     private func push(_ s: AppScreen) { stack.append(s) }
