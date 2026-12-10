@@ -803,7 +803,7 @@ document.addEventListener('click',e=>{if(detail==='halo:Production'){const t=e.t
 
 const haloFolds={};let haloFocusSource='online',haloPairMode='revenue',haloClickUntil=0,haloClickGuard=false;
 const haloOn=()=>(LS.getItem('dj_lay')||'halo')==='halo'||(typeof styKind==='function'&&!!styKind()&&/^halo:(Production|Insights)$/.test(detail||''));
-const haloIcon=(key)=>{const p={today:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',orders:'<path d="M7 4h10l3 4v12H4V8zM4 8h16M9 12h6"/>',best:'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/>',stock:'<path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/>',retail:'<path d="M4 10v11h16V10M3 4h18v6H3zM9 21v-6h6v6"/>',exp:'<path d="M3 8h18v11H3zM3 8V6h14v2M15 13h3"/>',insights:'<path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/>',production:'<path d="M3 20h18M5 20V9l5 3V9l5 3V5h4v15"/>',settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M19 12a7 7 0 0 0-12-5L4 10m16 4-3 3a7 7 0 0 1-12-5"/>'};return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[key]||p.today)+'</svg>'};
+const haloIcon=(key)=>{const p={today:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',orders:'<path d="M7 4h10l3 4v12H4V8zM4 8h16M9 12h6"/>',best:'<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.4l6.1-.9z"/>',stock:'<path d="m12 3 9 5-9 5-9-5zM3 8v9l9 5 9-5V8M12 13v9"/>',retail:'<path d="M4 10v11h16V10M3 4h18v6H3zM9 21v-6h6v6"/>',exp:'<path d="M3 8h18v11H3zM3 8V6h14v2M15 13h3"/>',insights:'<path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/>',production:'<path d="M3 20h18M5 20V9l5 3V9l5 3V5h4v15"/>',returns:'<path d="M9 4.5L4 9.5l5 5M4 9.5H13.5V19.5"/>',settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',refresh:'<path d="M20 7v5h-5M4 17v-5h5M19 12a7 7 0 0 0-12-5L4 10m16 4-3 3a7 7 0 0 1-12-5"/>'};return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[key]||p.today)+'</svg>'};
 function haloCompose(html){
  if(!haloOn()||!data)return html;
  const t=document.createElement('template');t.innerHTML=html;const f=t.content,head=f.querySelector('header'),main=f.querySelector('main'),nav=f.querySelector('.tabbar');
@@ -841,7 +841,7 @@ function haloCompose(html){
   if(search){const box=search.closest('section')||search;const finder=document.createElement('details');finder.className='halo-finder';finder.innerHTML='<summary>Find something <span aria-hidden="true">+</span></summary>';grid?grid.after(finder):box.before(finder);finder.append(box);}
  }
  if(detail==='halo:Insights'){head.classList.add('hi-header');rail.classList.add('hi-rail');main.innerHTML=haloInsights();haloInsightDesk(main);cleanInsights(main);dailyPanel(main);main.classList.add('hi-main');title.textContent='Insights';if(hp)hp.textContent='Business signals & ideas to test';}
- if(detail==='halo:Production'){main.innerHTML=prodView();title.textContent='Production';if(hp)hp.textContent='Daily production sheet';}
+ if(detail==='halo:Production'){main.innerHTML=prodView();title.textContent='Production';if(hp)hp.textContent='Daily production sheet';} if(detail==='halo:Returns'){main.innerHTML=returnsView();title.textContent='Returns';if(hp)hp.textContent='Returns from the factory sheet';}
  const insightLink=document.createElement('button');insightLink.className='halo-insights-link';insightLink.dataset.d='halo:Insights';insightLink.textContent='Insights ↗';if(detail!=='halo:Insights'&&!noctOn())rail.insertBefore(insightLink,(mnOn()&&rf&&rf.parentElement===rail)?rf:null);
  if(detail){const hero=main.querySelector('.hero,.glass');if(hero)hero.classList.add('halo-detail-focus');}
  
@@ -1337,7 +1337,7 @@ function styHome(){const k=styKind(),m=minModel(),yday=addD(m.day,-1),dl=iso=>ne
  const stRows=stl.length?'<div class="y-st">'+stl.map(z=>'<div><span>'+esc(z.name)+'</span><b>'+SV(pgNum(z.sales)===null?'\u2014':inr(z.sales))+'</b></div>').join('')+'</div>':'';
  const stTiles=stl.map(z=>'<div class="y-stt"><span>'+esc(z.name)+'</span><b>'+SV(pgNum(z.sales)===null?'\u2014':inr(z.sales))+'</b><small>'+SV(esc((pgNum(z.bills)||0)+' bills \u00B7 '+(pgNum(z.units)||0)+' units'))+'</small></div>').join('');
  const fn='<p class="y-fn">Yesterday is '+esc(dl(yday))+'. Amounts include GST. Online and Retail are separate sources'+(diff?', read at different times (Online '+esc(m.oTime)+', Retail '+esc(m.rTime)+').':'.')+(m.tot!==null&&m.ytot!==null?' Today so far is compared with all of yesterday.':'')+(upd?' '+esc(upd)+'.':'')+'</p>';
- const LK=[['orders','Orders','data-mgo="orders"'],['best','Sellers','data-mgo="best"'],['stock','Stock','data-mgo="stock"'],['retail','Retail','data-mgo="retail"'],['production','Production','data-mset-d="halo:Production"'],['insights','Insights','data-mset-d="halo:Insights"'],['settings','Settings','data-mset-d="set:privacy"']];
+ const LK=[['orders','Orders','data-mgo="orders"'],['best','Sellers','data-mgo="best"'],['stock','Stock','data-mgo="stock"'],['retail','Retail','data-mgo="retail"'],['production','Production','data-mset-d="halo:Production"'],['insights','Insights','data-mset-d="halo:Insights"'],['returns','Returns','data-mset-d="halo:Returns"],['settings','Settings','data-mset-d="set:privacy"']];
  const lk=(cls,arrow)=>LK.map(l=>'<button class="'+(cls||'')+'" '+l[2]+'>'+haloIcon(l[0])+'<span>'+l[1]+'</span>'+(arrow?'<em aria-hidden="true">\u203A</em>':'')+'</button>').join('');
  const mode=styMode(k),app='<div class="y-app"><span class="y-k">Appearance</span><div class="y-pills"><button data-sset="auto" class="'+(mode==='auto'?'on':'')+'">Auto</button><button data-sset="light" class="'+(mode==='light'?'on':'')+'">Light</button><button data-sset="dark" class="'+(mode==='dark'?'on':'')+'">Dark</button></div></div>';
  const head='<header class="y-head"><span class="y-eye">'+eye+'</span><button id="rf" class="m-rf" aria-label="Refresh data"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M19 12a7 7 0 0 0-12-5L4 10m16 4-3 3a7 7 0 0 1-12-5"/></svg></button></header>'+(status&&!/^Updating/.test(status)?'<p class="m-status">'+esc(status)+'</p>':'');
@@ -1421,7 +1421,7 @@ function nextReadPlan(now=new Date(),kind='online'){
  return {start,read:(tomorrow?'Tomorrow, ':'')+fmt(start)+' IST',update:(tomorrow?'Tomorrow, ':'')+fmt(start+25*60000)+'-'+fmt(start+30*60000)+' IST'};
 }
 function nextReadMount(){
- if(!data||DEMO())return;const head=root.querySelector('header');if(!head)return;
+ if(!data||DEMO()||detail==='halo:Returns'){const ex=root.querySelector('.next-read-plan');if(ex)ex.remove();return;}const head=root.querySelector('header');if(!head)return;
  let el=root.querySelector('.next-read-plan');if(!el){el=document.createElement('div');el.className='next-read-plan';head.insertAdjacentElement('afterend',el);}
  const retail=nextReadPlan(new Date(),'retail'),online=nextReadPlan(new Date(),'online');if(!retail||!online){el.remove();return;}
  el.replaceChildren();for(const [name,p] of [['Online',online]])for(const text of [name+' next scheduled read: '+p.read,name+' update expected around '+p.update]){const line=document.createElement('span');line.textContent=text;el.append(line);}
@@ -1429,6 +1429,7 @@ function nextReadMount(){
 }
 function loadStateMount(){
  const old=root.querySelector('#feed-state');if(old)old.remove();if(!data)return;
+ if(detail==='halo:Returns')return;
  const updating=status==='Updating...',failed=/failed|Could not|No data yet/i.test(status),offline=navigator.onLine===false;
  const header=root.querySelector('header');if(!header)return;
  const el=document.createElement('section');el.id='feed-state';el.className='glass';el.setAttribute('role','status');el.style.cssText='margin:12px 0;padding:14px 16px;border:1px solid rgba(230,195,120,.5);line-height:1.6';
@@ -2190,4 +2191,74 @@ function mnDualArea(ser,opts={}){const W=660,H=225,PT=16,PB=36,PL=4,PR=10;
  +(a.line?'<path d="'+a.line+'" class="mn-line"/>':'')
  +(lastI>=0?'<circle cx="'+X(lastI).toFixed(1)+'" cy="'+Y(on[lastI].v).toFixed(1)+'" r="5" class="mn-dot"/><circle cx="'+X(lastI).toFixed(1)+'" cy="'+Y(on[lastI].v).toFixed(1)+'" r="10" class="mn-dot-halo"/>':'')
  +lbl+'</svg>';
+}
+
+/* ---- Returns ---------------------------------------------------------------------------
+   Built from data.returns, published by the returns pipeline. The sheet is entered in
+   batches, so a day with no rows means not entered yet, never zero: nothing on this page
+   prints a 0 to fill a gap, and a channel with no entries says so in words. */
+function rtDay(s){try{const d=new Date(String(s)+'T00:00:00+05:30');if(isNaN(d.getTime()))return esc(String(s));return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}catch(e){return esc(String(s))}}
+function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}
+function rtPl(n,one,many){return rtInt(n)+' '+(Number(n)===1?one:many)}
+function rtChannel(key,label,ch){
+  const h=[`<h2>${esc(label)}</h2>`];
+  if(!ch){h.push('<section class="glass list"><div class="line"><span>Not in this read<br><small>This channel was not part of the returns read.</small></span></div></section>');return h.join('')}
+  const days=Array.isArray(ch.days)?ch.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))):null;
+  const newest=ch.newestEnteredDay?`last entered ${rtDay(ch.newestEnteredDay)}`:'last entered date not given';
+  if(!days||!days.length){
+    h.push(`<section class="glass list"><div class="line"><span>No entries<br><small>${esc(newest)}. Nothing has been entered for this channel yet, which is not the same as zero returns.</small></span></div></section>`);
+    return h.join('')
+  }
+  const end=ch.newestEnteredDay?new Date(String(ch.newestEnteredDay)+'T00:00:00+05:30'):null;
+  let winN=0,winL=0,winP=0;
+  if(end&&!isNaN(end.getTime())){
+    const from=new Date(end.getTime()-6*86400000);
+    days.forEach(x=>{const d=new Date(String(x.d)+'T00:00:00+05:30');if(!isNaN(d.getTime())&&d>=from&&d<=end){winN++;winL+=Number(x.lines)||0;winP+=Number(x.pieces)||0}});
+  }
+  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtPl(winL,'line','lines')}, ${rtPl(winP,'piece','pieces')} (${winN} of 7 days entered)`:'No entered day inside the last seven days'}</small></span><b>›</b></div></section>`);
+  const rows=days.slice().reverse().map(x=>{
+    const split=(x.customerLines!==undefined&&x.customerLines!==null&&x.courierLines!==undefined&&x.courierLines!==null)
+      ?`<br><small>Customer ${rtInt(x.customerLines)} · Courier ${rtInt(x.courierLines)}</small>`
+      :'<br><small>Split not available for this day</small>';
+    return `<div class="line"><span>${rtDay(x.d)}${split}</span><b>${rtPl(x.lines,'line','lines')}<br><small>${rtPl(x.pieces,'piece','pieces')}</small></b></div>`});
+  h.push(`<section class="glass list">${rows.join('')}</section>`);
+  h.push(`<p class="note" style="text-align:left">Newest entered day first. Days with no rows are not shown because they have not been entered, not because they were zero. Pieces are as the sheet says; duplicate tracking numbers count as separate lines.</p>`);
+  return h.join('')
+}
+function returnsView(){
+  const R=data&&data.returns;
+  if(!R){
+    return `<section class="glass list"><div class="line"><span>Returns have not been read yet<br><small>Nothing from the returns sheet has reached this app.</small></span></div></section><p class="note" style="text-align:left">This is not zero returns. Until the returns read lands there is no figure to show, and none is shown.</p>`;
+  }
+  if(R.ok===false){
+    return `<section class="glass list"><div class="line"><span>Could not read the returns sheet<br><small>${esc(R.error||'No reason was given.')}</small></span></div></section><p class="note" style="text-align:left">The last read failed. Nothing here is a zero, and nothing is carried over from an earlier day.</p>`;
+  }
+  const F=R.factory||{}, CH=F.channels||{};
+  const at=R.readAt?(()=>{try{const d=new Date(R.readAt);return isNaN(d.getTime())?'time unavailable':d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})}catch(e){return 'time unavailable'}})():'time unavailable';
+  const atAge=R.readAt?(()=>{const t=Date.parse(R.readAt);if(!Number.isFinite(t))return '';const n=Math.floor((Date.now()-t)/60000);if(!(n>=0))return '';return ' ('+(n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m')+' old)'})():'';
+  const parts=[];
+  parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}${atAge}</small></b></div></section>`);
+  [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k])));
+  const X=R.exchange;
+  if(X){
+    const xd=Array.isArray(X.days)?X.days:[];
+    const exCell=(v,one,many)=>(v===undefined||v===null)?(many+' not listed'):rtPl(v,one,many);const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${exCell(x.returns,'return','returns')}<br><small>${exCell(x.exchanges,'exchange','exchanges')}</small></b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
+    parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
+  }else{
+    parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
+  }
+  const SR=data.shopifyRequestRaised;
+  const srObj=(SR!==null&&typeof SR==='object');
+  const srDays=srObj&&Array.isArray(SR.days)?SR.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse():[];
+  const srHead=srObj?`${esc(SR.source||'Shopify')}${SR.asOfDay?' · as of '+rtDay(SR.asOfDay):''}${srDays.length?'':' · no day rows in this read'}`:'Separate from the returns sheet';
+  const srBody=(SR===undefined||SR===null)?'<small>not supplied</small>':(srObj?'':esc(String(SR)));
+  const srRows=srDays.map(x=>{
+    const rq=(x.requests===undefined||x.requests===null)?'<small>requests not listed</small>':rtPl(x.requests,'request','requests');
+    const rf=(x.refunds===undefined||x.refunds===null)?'–':rtPl(x.refunds,'refund','refunds');
+    const ex=(x.exchanges===undefined||x.exchanges===null)?'–':rtPl(x.exchanges,'exchange','exchanges');
+    return `<div class="line"><span>${rtDay(x.d)}</span><b>${rq}<br><small>${rf} · ${ex}</small></b></div>`;
+  }).join('');
+  parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>${srHead}</small></span><b>${srBody}</b></div>${srRows}</section>`);
+  parts.push(`<p class="note" style="text-align:left">Days are entered in batches, so a missing day means not entered, never zero. This source carries no money and no order numbers, so no rupee figure appears here.</p>`);
+  return parts.join('')
 }
