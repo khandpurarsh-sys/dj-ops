@@ -1,0 +1,55 @@
+name: asc query
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  q:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: query
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -e
+          pip install --quiet pyjwt cryptography
+          python3 - <<'PY'
+          import os, json, time, urllib.request, urllib.parse, urllib.error
+          import jwt
+          kid=os.environ['ASC_KEY_ID']; iss=os.environ['ASC_ISSUER_ID']; p8=os.environ['ASC_KEY_P8']
+          tok=jwt.encode({'iss':iss,'iat':int(time.time()),'exp':int(time.time())+600,'aud':'appstoreconnect-v1'},p8,algorithm='ES256',headers={'kid':kid})
+          def g(path, params=None):
+              url='https://api.appstoreconnect.apple.com'+path
+              if params: url+='?'+urllib.parse.urlencode(params)
+              req=urllib.request.Request(url, headers={'Authorization':'Bearer '+tok})
+              try:
+                  with urllib.request.urlopen(req) as r: return r.status, json.load(r)
+              except urllib.error.HTTPError as e:
+                  try: body=json.loads(e.read().decode() or '{}')
+                  except Exception: body={'raw':'unreadable'}
+                  return e.code, body
+          st, apps = g('/v1/apps', {'filter[bundleId]':'com.arsh.djops','limit':'10'})
+          print('APPS_STATUS', st)
+          print('APPS', json.dumps(apps)[:1500])
+          appid=None
+          for a in apps.get('data',[]):
+              if a.get('attributes',{}).get('bundleId')=='com.arsh.djops': appid=a['id']
+          print('APP_ID', appid)
+          if appid:
+              st2, b = g('/v1/builds', {'filter[app]':appid,'limit':'6','sort':'-uploadedDate','fields[builds]':'version,processingState,uploadedDate,expired,usesNonExemptEncryption,minOsVersion'})
+              print('BUILDS_STATUS', st2)
+              print('BUILDS', json.dumps(b)[:3000])
+              st3, pv = g('/v1/preReleaseVersions', {'filter[app]':appid,'limit':'6','fields[preReleaseVersions]':'version,platform'})
+              print('PRE_STATUS', st3)
+              print('PRE', json.dumps(pv)[:1500])
+              for row in b.get('data',[]):
+                  bid=row['id']; ver=row.get('attributes',{}).get('version')
+                  st4, bg = g('/v1/builds/%s/relationships/betaGroups'%bid)
+                  print('BETA_GROUPS', ver, st4, json.dumps(bg.get('data',[]))[:400])
+                  st5, br = g('/v1/betaAppReviewSubmissions', {'filter[build]':bid})
+                  print('BETA_REVIEW', ver, st5, json.dumps(br.get('data',[]))[:400])
+          PY
