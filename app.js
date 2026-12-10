@@ -827,7 +827,7 @@ function haloCompose(html){
  nav.querySelectorAll('button[data-t]').forEach(b=>{const key=b.dataset.t;b.innerHTML='<span>'+(names[key]||key)+'</span>';b.setAttribute('aria-current',key===tab&&!/^halo:/.test(detail||'')?'page':'false');b.classList.toggle('on',key===tab&&!/^halo:/.test(detail||''));});
  const nib=document.createElement('button');nib.dataset.d='halo:Insights';nib.className='halo-insights-tab'+(detail==='halo:Insights'?' on':'');nib.setAttribute('aria-current',detail==='halo:Insights'?'page':'false');nib.setAttribute('aria-label','Insights');nib.innerHTML='<span>Insights</span>';nav.append(nib);
  const npanel=document.createElement('div');npanel.className='halo-menu-panel noc-menu-panel';npanel.id='halo-destination-menu';npanel.setAttribute('aria-label','Destinations');npanel.setAttribute('inert','');
- [['today','Today','t'],['orders','Orders','t'],['best','Sellers','t'],['stock','Stock','t'],['retail','Retail','t'],['exp','Expenses','t'],['halo:Insights','Insights','d'],['halo:Production','Production','d']].forEach(x=>{if(x[0]==='exp'&&!(data&&data.expenses))return;const b=document.createElement('button');if(x[2]==='t')b.dataset.t=x[0];else b.dataset.d=x[0];const cur=(x[2]==='t'&&x[0]===tab&&!/^halo:/.test(detail||''))||(x[2]==='d'&&detail===x[0]);b.className='noc-mc'+(cur?' on':'');b.setAttribute('aria-current',cur?'page':'false');b.setAttribute('aria-label',x[1]);b.innerHTML=haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0])+'<span>'+x[1]+'</span>';npanel.append(b);});
+ [['today','Today','t'],['orders','Orders','t'],['best','Sellers','t'],['stock','Stock','t'],['retail','Retail','t'],['exp','Expenses','t'],['halo:Insights','Insights','d'],['halo:Production','Production','d'],['halo:Returns','Returns','d']].forEach(x=>{if(x[0]==='exp'&&!(data&&data.expenses))return;const b=document.createElement('button');if(x[2]==='t')b.dataset.t=x[0];else b.dataset.d=x[0];const cur=(x[2]==='t'&&x[0]===tab&&!/^halo:/.test(detail||''))||(x[2]==='d'&&detail===x[0]);b.className='noc-mc'+(cur?' on':'');b.setAttribute('aria-current',cur?'page':'false');b.setAttribute('aria-label',x[1]);b.innerHTML=haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0]==='halo:Returns'?'production':x[0])+'<span>'+x[1]+'</span>';npanel.append(b);});
  nav.after(npanel);
  const menu=document.createElement('button');menu.type='button';menu.className='halo-menu-toggle';menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-controls','halo-destination-menu');menu.setAttribute('aria-label','Open navigation menu');menu.innerHTML='<span class="halo-menu-symbol" aria-hidden="true"><i></i><i></i></span><span class="halo-menu-word">Menu</span>';npanel.after(menu);
  const veil=document.createElement('div');veil.className='halo-menu-veil';veil.setAttribute('aria-hidden','true');nav.before(veil);
@@ -847,7 +847,7 @@ function haloCompose(html){
   if(search){const box=search.closest('section')||search;const finder=document.createElement('details');finder.className='halo-finder';finder.innerHTML='<summary>Find something <span aria-hidden="true">+</span></summary>';grid?grid.after(finder):box.before(finder);finder.append(box);}
  }
  if(detail==='halo:Insights'){head.classList.add('hi-header');rail.classList.add('hi-rail');main.innerHTML=haloInsights();haloInsightDesk(main);cleanInsights(main);dailyPanel(main);main.classList.add('hi-main');title.textContent='Insights';if(hp)hp.textContent='Business signals & ideas to test';}
- if(detail==='halo:Production'){main.innerHTML=prodView();title.textContent='Production';if(hp)hp.textContent='Daily production sheet';}
+ if(detail==='halo:Production'){main.innerHTML=prodView();title.textContent='Production';if(hp)hp.textContent='Daily production sheet';} if(detail==='halo:Returns'){main.innerHTML=returnsView();title.textContent='Returns';if(hp)hp.textContent='Returns from the factory sheet';}
  const insightLink=document.createElement('button');insightLink.className='halo-insights-link';insightLink.dataset.d='halo:Insights';insightLink.textContent='Insights ↗';if(detail!=='halo:Insights'&&!noctOn())rail.append(insightLink);
  if(detail){const hero=main.querySelector('.hero,.glass');if(hero)hero.classList.add('halo-detail-focus');}
  
@@ -2070,3 +2070,61 @@ if(!window.__mnScrollHide){window.__mnScrollHide=1;let __ly=0,__tk=false;window.
 /*MN END*/
 
 
+
+
+/* ---- Returns ---------------------------------------------------------------------------
+   Built from data.returns, published by the returns pipeline. The sheet is entered in
+   batches, so a day with no rows means not entered yet, never zero: nothing on this page
+   prints a 0 to fill a gap, and a channel with no entries says so in words. */
+function rtDay(s){try{const d=new Date(String(s)+'T00:00:00+05:30');if(isNaN(d.getTime()))return esc(String(s));return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}catch(e){return esc(String(s))}}
+function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}
+function rtChannel(key,label,ch){
+  const h=[`<h2>${esc(label)}</h2>`];
+  if(!ch){h.push('<section class="glass list"><div class="line"><span>Not in this read<br><small>This channel was not part of the returns read.</small></span></div></section>');return h.join('')}
+  const days=Array.isArray(ch.days)?ch.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))):null;
+  const newest=ch.newestEnteredDay?`last entered ${rtDay(ch.newestEnteredDay)}`:'last entered date not given';
+  if(!days||!days.length){
+    h.push(`<section class="glass list"><div class="line"><span>No entries<br><small>${esc(newest)}. Nothing has been entered for this channel yet, which is not the same as zero returns.</small></span></div></section>`);
+    return h.join('')
+  }
+  const end=ch.newestEnteredDay?new Date(String(ch.newestEnteredDay)+'T00:00:00+05:30'):null;
+  let winN=0,winL=0,winP=0;
+  if(end&&!isNaN(end.getTime())){
+    const from=new Date(end.getTime()-6*86400000);
+    days.forEach(x=>{const d=new Date(String(x.d)+'T00:00:00+05:30');if(!isNaN(d.getTime())&&d>=from&&d<=end){winN++;winL+=Number(x.lines)||0;winP+=Number(x.pieces)||0}});
+  }
+  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtInt(winL)} lines, ${rtInt(winP)} pieces (${winN} of 7 days entered)`:'No entered day inside the last seven days'}</small></span><b>›</b></div></section>`);
+  const rows=days.slice().reverse().map(x=>{
+    const split=(x.customerLines!==undefined&&x.customerLines!==null&&x.courierLines!==undefined&&x.courierLines!==null)
+      ?`<br><small>Customer ${rtInt(x.customerLines)} · Courier ${rtInt(x.courierLines)}</small>`
+      :'<br><small>Split not available for this day</small>';
+    return `<div class="line"><span>${rtDay(x.d)}${split}</span><b>${rtInt(x.lines)} lines<br><small>${rtInt(x.pieces)} pieces</small></b></div>`});
+  h.push(`<section class="glass list">${rows.join('')}</section>`);
+  h.push(`<p class="note" style="text-align:left">Newest entered day first. Days with no rows are not shown because they have not been entered, not because they were zero. Pieces are as the sheet says; duplicate tracking numbers count as separate lines.</p>`);
+  return h.join('')
+}
+function returnsView(){
+  const R=data&&data.returns;
+  if(!R){
+    return `<section class="glass list"><div class="line"><span>Returns have not been read yet<br><small>Nothing from the returns sheet has reached this app.</small></span></div></section><p class="note" style="text-align:left">This is not zero returns. Until the returns read lands there is no figure to show, and none is shown.</p>`;
+  }
+  if(R.ok===false){
+    return `<section class="glass list"><div class="line"><span>Could not read the returns sheet<br><small>${esc(R.error||'No reason was given.')}</small></span></div></section><p class="note" style="text-align:left">The last read failed. Nothing here is a zero, and nothing is carried over from an earlier day.</p>`;
+  }
+  const F=R.factory||{}, CH=F.channels||{};
+  const at=R.readAt?(()=>{try{const d=new Date(R.readAt);return isNaN(d.getTime())?'time unavailable':d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})}catch(e){return 'time unavailable'}})():'time unavailable';
+  const parts=[];
+  parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}</small></b></div></section>`);
+  [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k])));
+  const X=R.exchange;
+  if(X){
+    const xd=Array.isArray(X.days)?X.days:[];
+    const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${(x.returns===undefined||x.returns===null)?'<small>not listed</small>':rtInt(x.returns)+' returns'}</b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
+    parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
+  }else{
+    parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
+  }
+  parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>Separate from the returns sheet</small></span><b>${data.shopifyRequestRaised===undefined?'<small>not supplied</small>':esc(String(data.shopifyRequestRaised))}</b></div></section>`);
+  parts.push(`<p class="note" style="text-align:left">Days are entered in batches, so a missing day means not entered, never zero. This source carries no money and no order numbers, so no rupee figure appears here.</p>`);
+  return parts.join('')
+}
