@@ -2978,3 +2978,5 @@ body.lay-nocturne .mn-fab{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 /* Demo mode banner */
 #demob{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:99px;border:1px solid var(--edge);background:var(--sf);color:var(--ink);font-size:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 #demob button{border:1px solid var(--edge);background:transparent;color:var(--ink);border-radius:99px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.ndmain{color:var(--ink);font-size:17px;line-height:1.45;margin:0}
+.ndd{font:12px ui-monospace,monospace;color:var(--ink2);margin:10px 0 0;word-break:break-word}
