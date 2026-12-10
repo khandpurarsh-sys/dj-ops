@@ -20,6 +20,11 @@ jobs:
           python3 - <<'PY'
           import os, json, time, urllib.request, urllib.parse, urllib.error
           import jwt
+          out=[]
+          def p(*a):
+              s=' '.join(str(x) for x in a)
+              out.append(s)
+              print(s)
           kid=os.environ['ASC_KEY_ID']; iss=os.environ['ASC_ISSUER_ID']; p8=os.environ['ASC_KEY_P8']
           tok=jwt.encode({'iss':iss,'iat':int(time.time()),'exp':int(time.time())+600,'aud':'appstoreconnect-v1'},p8,algorithm='ES256',headers={'kid':kid})
           def g(path, params=None):
@@ -33,23 +38,25 @@ jobs:
                   except Exception: body={'raw':'unreadable'}
                   return e.code, body
           st, apps = g('/v1/apps', {'filter[bundleId]':'com.arsh.djops','limit':'10'})
-          print('APPS_STATUS', st)
-          print('APPS', json.dumps(apps)[:1500])
+          p('APPS_STATUS', st)
+          p('APPS', json.dumps(apps)[:1200])
           appid=None
           for a in apps.get('data',[]):
               if a.get('attributes',{}).get('bundleId')=='com.arsh.djops': appid=a['id']
-          print('APP_ID', appid)
+          p('APP_ID', appid)
           if appid:
               st2, b = g('/v1/builds', {'filter[app]':appid,'limit':'6','sort':'-uploadedDate','fields[builds]':'version,processingState,uploadedDate,expired,usesNonExemptEncryption,minOsVersion'})
-              print('BUILDS_STATUS', st2)
-              print('BUILDS', json.dumps(b)[:3000])
+              p('BUILDS_STATUS', st2)
+              for row in b.get('data',[]):
+                  at=row.get('attributes',{})
+                  p('BUILD', at.get('version'), 'state=', at.get('processingState'), 'uploaded=', at.get('uploadedDate'), 'expired=', at.get('expired'), 'nonExemptEnc=', at.get('usesNonExemptEncryption'), 'minOS=', at.get('minOsVersion'))
               st3, pv = g('/v1/preReleaseVersions', {'filter[app]':appid,'limit':'6','fields[preReleaseVersions]':'version,platform'})
-              print('PRE_STATUS', st3)
-              print('PRE', json.dumps(pv)[:1500])
+              p('PRE_STATUS', st3, json.dumps(pv.get('data',[]))[:600])
               for row in b.get('data',[]):
                   bid=row['id']; ver=row.get('attributes',{}).get('version')
                   st4, bg = g('/v1/builds/%s/relationships/betaGroups'%bid)
-                  print('BETA_GROUPS', ver, st4, json.dumps(bg.get('data',[]))[:400])
+                  p('BETA_GROUPS', ver, st4, json.dumps(bg.get('data',[]))[:300])
                   st5, br = g('/v1/betaAppReviewSubmissions', {'filter[build]':bid})
-                  print('BETA_REVIEW', ver, st5, json.dumps(br.get('data',[]))[:400])
+                  p('BETA_REVIEW', ver, st5, json.dumps(br.get('data',[]))[:300])
+          open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('\n'.join('    '+l for l in out)+'\n')
           PY
