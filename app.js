@@ -822,16 +822,16 @@ function haloCompose(html){
  const names={today:'Today',orders:'Orders',best:'Sellers',stock:'Stock',retail:'Retail',exp:'Expenses'},hints={today:'The day, in one view.',orders:'Every order. Every detail.',best:'The pieces they love.',stock:'Ready for what comes next.',retail:'Every store, in view.',exp:'What went out, by month.'};
  const tabs=Object.keys(names),index=tabs.indexOf(tab);
  if(!detail){const scene=document.createElement('div');scene.className='halo-scene-nav';scene.innerHTML=(index>0?'<button data-t="'+tabs[index-1]+'" aria-label="Previous section: '+names[tabs[index-1]]+'">&#8592; '+names[tabs[index-1]]+'</button>':'<span></span>')+'<span aria-hidden="true"></span>'+(index<tabs.length-1?'<button data-t="'+tabs[index+1]+'" aria-label="Next section: '+names[tabs[index+1]]+'">'+names[tabs[index+1]]+' &#8594;</button>':'<span></span>');head.after(scene);}
- if(nav){if(noctOn()){
+ if(nav){const NAV_DESTS=[['today','Today','t'],['orders','Orders','t'],['best','Sellers','t'],['stock','Stock','t'],['retail','Retail','t'],['exp','Expenses','t'],['halo:Insights','Insights','d'],['halo:Production','Production','d'],['halo:Returns','Returns','d']];if(noctOn()){
  nav.classList.add('halo-bottom-nav','noc-bottom-nav');nav.setAttribute('aria-label','Main sections');
  nav.querySelectorAll('button[data-t]').forEach(b=>{const key=b.dataset.t;b.innerHTML='<span>'+(names[key]||key)+'</span>';b.setAttribute('aria-current',key===tab&&!/^halo:/.test(detail||'')?'page':'false');b.classList.toggle('on',key===tab&&!/^halo:/.test(detail||''));});
  const nib=document.createElement('button');nib.dataset.d='halo:Insights';nib.className='halo-insights-tab'+(detail==='halo:Insights'?' on':'');nib.setAttribute('aria-current',detail==='halo:Insights'?'page':'false');nib.setAttribute('aria-label','Insights');nib.innerHTML='<span>Insights</span>';nav.append(nib);
  const npanel=document.createElement('div');npanel.className='halo-menu-panel noc-menu-panel';npanel.id='halo-destination-menu';npanel.setAttribute('aria-label','Destinations');npanel.setAttribute('inert','');
- [['today','Today','t'],['orders','Orders','t'],['best','Sellers','t'],['stock','Stock','t'],['retail','Retail','t'],['exp','Expenses','t'],['halo:Insights','Insights','d'],['halo:Production','Production','d'],['halo:Returns','Returns','d']].forEach(x=>{if(x[0]==='exp'&&!(data&&data.expenses))return;const b=document.createElement('button');if(x[2]==='t')b.dataset.t=x[0];else b.dataset.d=x[0];const cur=(x[2]==='t'&&x[0]===tab&&!/^halo:/.test(detail||''))||(x[2]==='d'&&detail===x[0]);b.className='noc-mc'+(cur?' on':'');b.setAttribute('aria-current',cur?'page':'false');b.setAttribute('aria-label',x[1]);b.innerHTML=haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0]==='halo:Returns'?'production':x[0])+'<span>'+x[1]+'</span>';npanel.append(b);});
+ NAV_DESTS.forEach(x=>{if(x[0]==='exp'&&!(data&&data.expenses))return;const b=document.createElement('button');if(x[2]==='t')b.dataset.t=x[0];else b.dataset.d=x[0];const cur=(x[2]==='t'&&x[0]===tab&&!/^halo:/.test(detail||''))||(x[2]==='d'&&detail===x[0]);b.className='noc-mc'+(cur?' on':'');b.setAttribute('aria-current',cur?'page':'false');b.setAttribute('aria-label',x[1]);b.innerHTML=haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0]==='halo:Returns'?'production':x[0])+'<span>'+x[1]+'</span>';npanel.append(b);});
  nav.after(npanel);
  const menu=document.createElement('button');menu.type='button';menu.className='halo-menu-toggle';menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-controls','halo-destination-menu');menu.setAttribute('aria-label','Open navigation menu');menu.innerHTML='<span class="halo-menu-symbol" aria-hidden="true"><i></i><i></i></span><span class="halo-menu-word">Menu</span>';npanel.after(menu);
  const veil=document.createElement('div');veil.className='halo-menu-veil';veil.setAttribute('aria-hidden','true');nav.before(veil);
-}else{nav.classList.add('halo-bottom-nav');nav.setAttribute('aria-label','Main sections');nav.querySelectorAll('button[data-t]').forEach(b=>{const key=b.dataset.t;b.innerHTML=haloIcon(key)+'<span>'+names[key]+'</span>';b.setAttribute('aria-current',key===tab&&!/^halo:/.test(detail||'')?'page':'false');b.classList.toggle('on',key===tab&&!/^halo:/.test(detail||''));});const ib=document.createElement('button');ib.dataset.d='halo:Insights';ib.className='halo-insights-tab'+(detail==='halo:Insights'?' on':'');ib.setAttribute('aria-current',detail==='halo:Insights'?'page':'false');ib.setAttribute('aria-label','Insights');ib.innerHTML=haloIcon('insights')+'<span>Insights</span>';nav.append(ib);const pb=document.createElement('button');pb.dataset.d='halo:Production';pb.className='halo-insights-tab halo-production-tab'+(detail==='halo:Production'?' on':'');pb.setAttribute('aria-current',detail==='halo:Production'?'page':'false');pb.setAttribute('aria-label','Production');pb.innerHTML=haloIcon('production')+'<span>Production</span>';nav.append(pb);nav.classList.add('halo-menu-panel');nav.id='halo-destination-menu';nav.setAttribute('aria-label','Destinations');nav.setAttribute('inert','');const menu=document.createElement('button');menu.type='button';menu.className='halo-menu-toggle';menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-controls','halo-destination-menu');menu.setAttribute('aria-label','Open navigation menu');menu.innerHTML='<span class="halo-menu-symbol" aria-hidden="true"><i></i><i></i></span><span class="halo-menu-word">Menu</span>';nav.after(menu);const veil=document.createElement('div');veil.className='halo-menu-veil';veil.setAttribute('aria-hidden','true');nav.before(veil);}}
+}else{nav.classList.add('halo-bottom-nav');nav.setAttribute('aria-label','Main sections');nav.querySelectorAll('button[data-t]').forEach(b=>{const key=b.dataset.t;b.innerHTML=haloIcon(key)+'<span>'+names[key]+'</span>';b.setAttribute('aria-current',key===tab&&!/^halo:/.test(detail||'')?'page':'false');b.classList.toggle('on',key===tab&&!/^halo:/.test(detail||''));});const ib=document.createElement('button');ib.dataset.d='halo:Insights';ib.className='halo-insights-tab'+(detail==='halo:Insights'?' on':'');ib.setAttribute('aria-current',detail==='halo:Insights'?'page':'false');ib.setAttribute('aria-label','Insights');ib.innerHTML=haloIcon('insights')+'<span>Insights</span>';nav.append(ib);const pb=document.createElement('button');pb.dataset.d='halo:Production';pb.className='halo-insights-tab halo-production-tab'+(detail==='halo:Production'?' on':'');pb.setAttribute('aria-current',detail==='halo:Production'?'page':'false');pb.setAttribute('aria-label','Production');pb.innerHTML=haloIcon('production')+'<span>Production</span>';nav.append(pb);NAV_DESTS.forEach(x=>{if(x[2]!=='d')return;if(nav.querySelector('[data-d="'+x[0]+'"]'))return;const db=document.createElement('button');db.dataset.d=x[0];db.className='halo-insights-tab halo-dest-tab';const cur=detail===x[0];db.setAttribute('aria-current',cur?'page':'false');db.setAttribute('aria-label',x[1]);db.innerHTML=haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0]==='halo:Returns'?'production':x[0])+'<span>'+x[1]+'</span>';nav.append(db);});nav.classList.add('halo-menu-panel');nav.id='halo-destination-menu';nav.setAttribute('aria-label','Destinations');nav.setAttribute('inert','');const menu=document.createElement('button');menu.type='button';menu.className='halo-menu-toggle';menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-controls','halo-destination-menu');menu.setAttribute('aria-label','Open navigation menu');menu.innerHTML='<span class="halo-menu-symbol" aria-hidden="true"><i></i><i></i></span><span class="halo-menu-word">Menu</span>';nav.after(menu);const veil=document.createElement('div');veil.className='halo-menu-veil';veil.setAttribute('aria-hidden','true');nav.before(veil);}}
  if(!detail&&tab==='today'){
   const grid=main.querySelector('.halo-kpis'),search=main.querySelector('.search');
   if(grid){
@@ -1423,7 +1423,7 @@ function nextReadPlan(now=new Date(),kind='online'){
  return {start,read:(tomorrow?'Tomorrow, ':'')+fmt(start)+' IST',update:(tomorrow?'Tomorrow, ':'')+fmt(start+25*60000)+'-'+fmt(start+30*60000)+' IST'};
 }
 function nextReadMount(){
- if(!data||DEMO())return;const head=root.querySelector('header');if(!head)return;
+ if(!data||DEMO()||detail==='halo:Returns'){const ex=root.querySelector('.next-read-plan');if(ex)ex.remove();return;}const head=root.querySelector('header');if(!head)return;
  let el=root.querySelector('.next-read-plan');if(!el){el=document.createElement('div');el.className='next-read-plan';head.insertAdjacentElement('afterend',el);}
  const retail=nextReadPlan(new Date(),'retail'),online=nextReadPlan(new Date(),'online');if(!retail||!online){el.remove();return;}
  el.replaceChildren();for(const [name,p] of [['Retail',retail],['Online',online]])for(const text of [name+' next scheduled read: '+p.read,name+' update expected around '+p.update]){const line=document.createElement('span');line.textContent=text;el.append(line);}
@@ -1431,6 +1431,7 @@ function nextReadMount(){
 }
 function loadStateMount(){
  const old=root.querySelector('#feed-state');if(old)old.remove();if(!data)return;
+ if(detail==='halo:Returns')return;
  const updating=status==='Updating...',failed=/failed|Could not|No data yet/i.test(status),offline=navigator.onLine===false;
  const header=root.querySelector('header');if(!header)return;
  const el=document.createElement('section');el.id='feed-state';el.className='glass';el.setAttribute('role','status');el.style.cssText='margin:12px 0;padding:14px 16px;border:1px solid rgba(230,195,120,.5);line-height:1.6';
@@ -2078,6 +2079,7 @@ if(!window.__mnScrollHide){window.__mnScrollHide=1;let __ly=0,__tk=false;window.
    prints a 0 to fill a gap, and a channel with no entries says so in words. */
 function rtDay(s){try{const d=new Date(String(s)+'T00:00:00+05:30');if(isNaN(d.getTime()))return esc(String(s));return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}catch(e){return esc(String(s))}}
 function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}
+function rtPl(n,one,many){return rtInt(n)+' '+(Number(n)===1?one:many)}
 function rtChannel(key,label,ch){
   const h=[`<h2>${esc(label)}</h2>`];
   if(!ch){h.push('<section class="glass list"><div class="line"><span>Not in this read<br><small>This channel was not part of the returns read.</small></span></div></section>');return h.join('')}
@@ -2093,12 +2095,12 @@ function rtChannel(key,label,ch){
     const from=new Date(end.getTime()-6*86400000);
     days.forEach(x=>{const d=new Date(String(x.d)+'T00:00:00+05:30');if(!isNaN(d.getTime())&&d>=from&&d<=end){winN++;winL+=Number(x.lines)||0;winP+=Number(x.pieces)||0}});
   }
-  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtInt(winL)} lines, ${rtInt(winP)} pieces (${winN} of 7 days entered)`:'No entered day inside the last seven days'}</small></span><b>›</b></div></section>`);
+  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtPl(winL,'line','lines')}, ${rtPl(winP,'piece','pieces')} (${winN} of 7 days entered)`:'No entered day inside the last seven days'}</small></span><b>›</b></div></section>`);
   const rows=days.slice().reverse().map(x=>{
     const split=(x.customerLines!==undefined&&x.customerLines!==null&&x.courierLines!==undefined&&x.courierLines!==null)
       ?`<br><small>Customer ${rtInt(x.customerLines)} · Courier ${rtInt(x.courierLines)}</small>`
       :'<br><small>Split not available for this day</small>';
-    return `<div class="line"><span>${rtDay(x.d)}${split}</span><b>${rtInt(x.lines)} lines<br><small>${rtInt(x.pieces)} pieces</small></b></div>`});
+    return `<div class="line"><span>${rtDay(x.d)}${split}</span><b>${rtPl(x.lines,'line','lines')}<br><small>${rtPl(x.pieces,'piece','pieces')}</small></b></div>`});
   h.push(`<section class="glass list">${rows.join('')}</section>`);
   h.push(`<p class="note" style="text-align:left">Newest entered day first. Days with no rows are not shown because they have not been entered, not because they were zero. Pieces are as the sheet says; duplicate tracking numbers count as separate lines.</p>`);
   return h.join('')
@@ -2113,13 +2115,14 @@ function returnsView(){
   }
   const F=R.factory||{}, CH=F.channels||{};
   const at=R.readAt?(()=>{try{const d=new Date(R.readAt);return isNaN(d.getTime())?'time unavailable':d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})}catch(e){return 'time unavailable'}})():'time unavailable';
+  const atAge=R.readAt?(()=>{const t=Date.parse(R.readAt);if(!Number.isFinite(t))return '';const n=Math.floor((Date.now()-t)/60000);if(!(n>=0))return '';return ' ('+(n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m')+' old)'})():'';
   const parts=[];
-  parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}</small></b></div></section>`);
+  parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}${atAge}</small></b></div></section>`);
   [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k])));
   const X=R.exchange;
   if(X){
     const xd=Array.isArray(X.days)?X.days:[];
-    const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${(x.returns===undefined||x.returns===null)?'<small>not listed</small>':rtInt(x.returns)+' returns'}</b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
+    const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${(x.returns===undefined||x.returns===null)?'<small>not listed</small>':rtPl(x.returns,'return','returns')}</b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
     parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
   }else{
     parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
