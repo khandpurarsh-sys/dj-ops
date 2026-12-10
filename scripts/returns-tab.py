@@ -1,128 +1,108 @@
 #!/usr/bin/env python3
-"""Add the Returns destination to the DJ Ops web app.
+"""Three fixes to the Returns destination in the DJ Ops web app.
 
-One run patches app.js in place: it adds a 'halo:Returns' entry to the destination menu, a
-render branch that fills the page with returnsView(), and the returnsView() function itself
-at the end of the file (function declarations hoist, so the branch can call it).
+1. One destination list. Both navigation branches (nocturne and every other layout) now read
+   NAV_DESTS, so a destination added to one cannot be missing from the other. The non-nocturne
+   nav gets every detail destination in the list, which puts Returns after Production there.
+   Until this ran, Returns existed only in the nocturne layout: a user on Halo, Ledger, Classic
+   or Minimal had no way to open it.
 
-Every edit is anchored on an exact string and asserted to occur exactly once, so a change
-to app.js upstream makes this fail loudly instead of writing a half patch. Running it twice
-is a no-op: the presence of 'halo:Returns' in app.js means it has already run.
+2. Counts of one read as one. "1 lines", "1 pieces" and "1 returns" become line, piece, return,
+   in the seven-day line, the per-day rows and the exchange rows.
 
-What the tab shows, and what it refuses to show:
-  - data.returns undefined            -> "not read yet", in words, no figures at all
-  - data.returns.ok === false         -> "could not read", with the app's own error string
-  - channel with no days              -> "no entries"
-  - channel with days                 -> last entered date, per-day lines and pieces, and a
-                                         seven-day sum labelled with how many days were entered
-  - missing split fields              -> only lines and pieces, no invented split
-  - no money anywhere                 -> this source has no rupee figure, so none is shown
+3. The feed banner leaves the Returns page. The "Saved figures - source ages below" banner
+   stamps the online and retail feed ages, which say nothing about returns, and its "0 min old"
+   next to a returns read from an hour earlier reads as though the returns figure were live. The
+   Returns page now carries its own age on its own source line, and the banner and the next-read
+   plan are not mounted on it.
+
+Every edit is anchored on an exact string and asserted to occur exactly once, so an upstream
+change to app.js fails this loudly instead of writing a half patch.
 """
 
-import io
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(os.path.dirname(HERE), 'app.js')
 
-MARK = 'halo:Returns'
+DESTS = ("[['today','Today','t'],['orders','Orders','t'],['best','Sellers','t'],"
+         "['stock','Stock','t'],['retail','Retail','t'],['exp','Expenses','t'],"
+         "['halo:Insights','Insights','d'],['halo:Production','Production','d'],"
+         "['halo:Returns','Returns','d']]")
 
-VIEW = r"""
-/* ---- Returns ---------------------------------------------------------------------------
-   Built from data.returns, published by the returns pipeline. The sheet is entered in
-   batches, so a day with no rows means not entered yet, never zero: nothing on this page
-   prints a 0 to fill a gap, and a channel with no entries says so in words. */
-function rtDay(s){try{const d=new Date(String(s)+'T00:00:00+05:30');if(isNaN(d.getTime()))return esc(String(s));return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}catch(e){return esc(String(s))}}
-function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}
-function rtChannel(key,label,ch){
-  const h=[`<h2>${esc(label)}</h2>`];
-  if(!ch){h.push('<section class="glass list"><div class="line"><span>Not in this read<br><small>This channel was not part of the returns read.</small></span></div></section>');return h.join('')}
-  const days=Array.isArray(ch.days)?ch.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))):null;
-  const newest=ch.newestEnteredDay?`last entered ${rtDay(ch.newestEnteredDay)}`:'last entered date not given';
-  if(!days||!days.length){
-    h.push(`<section class="glass list"><div class="line"><span>No entries<br><small>${esc(newest)}. Nothing has been entered for this channel yet, which is not the same as zero returns.</small></span></div></section>`);
-    return h.join('')
-  }
-  const end=ch.newestEnteredDay?new Date(String(ch.newestEnteredDay)+'T00:00:00+05:30'):null;
-  let winN=0,winL=0,winP=0;
-  if(end&&!isNaN(end.getTime())){
-    const from=new Date(end.getTime()-6*86400000);
-    days.forEach(x=>{const d=new Date(String(x.d)+'T00:00:00+05:30');if(!isNaN(d.getTime())&&d>=from&&d<=end){winN++;winL+=Number(x.lines)||0;winP+=Number(x.pieces)||0}});
-  }
-  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtInt(winL)} lines, ${rtInt(winP)} pieces (${winN} of 7 days entered)`:'No entered day inside the last seven days'}</small></span><b>›</b></div></section>`);
-  const rows=days.slice().reverse().map(x=>{
-    const split=(x.customerLines!==undefined&&x.customerLines!==null&&x.courierLines!==undefined&&x.courierLines!==null)
-      ?`<br><small>Customer ${rtInt(x.customerLines)} · Courier ${rtInt(x.courierLines)}</small>`
-      :'<br><small>Split not available for this day</small>';
-    return `<div class="line"><span>${rtDay(x.d)}${split}</span><b>${rtInt(x.lines)} lines<br><small>${rtInt(x.pieces)} pieces</small></b></div>`});
-  h.push(`<section class="glass list">${rows.join('')}</section>`);
-  h.push(`<p class="note" style="text-align:left">Newest entered day first. Days with no rows are not shown because they have not been entered, not because they were zero. Pieces are as the sheet says; duplicate tracking numbers count as separate lines.</p>`);
-  return h.join('')
-}
-function returnsView(){
-  const R=data&&data.returns;
-  if(!R){
-    return `<section class="glass list"><div class="line"><span>Returns have not been read yet<br><small>Nothing from the returns sheet has reached this app.</small></span></div></section><p class="note" style="text-align:left">This is not zero returns. Until the returns read lands there is no figure to show, and none is shown.</p>`;
-  }
-  if(R.ok===false){
-    return `<section class="glass list"><div class="line"><span>Could not read the returns sheet<br><small>${esc(R.error||'No reason was given.')}</small></span></div></section><p class="note" style="text-align:left">The last read failed. Nothing here is a zero, and nothing is carried over from an earlier day.</p>`;
-  }
-  const F=R.factory||{}, CH=F.channels||{};
-  const at=R.readAt?(()=>{try{const d=new Date(R.readAt);return isNaN(d.getTime())?'time unavailable':d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'})}catch(e){return 'time unavailable'}})():'time unavailable';
-  const parts=[];
-  parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}</small></b></div></section>`);
-  [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k])));
-  const X=R.exchange;
-  if(X){
-    const xd=Array.isArray(X.days)?X.days:[];
-    const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${(x.returns===undefined||x.returns===null)?'<small>not listed</small>':rtInt(x.returns)+' returns'}</b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
-    parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
-  }else{
-    parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
-  }
-  parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>Separate from the returns sheet</small></span><b>${data.shopifyRequestRaised===undefined?'<small>not supplied</small>':esc(String(data.shopifyRequestRaised))}</b></div></section>`);
-  parts.push(`<p class="note" style="text-align:left">Days are entered in batches, so a missing day means not entered, never zero. This source carries no money and no order numbers, so no rupee figure appears here.</p>`);
-  return parts.join('')
-}
-"""
+EDITS = [
+    # 1a. Declare the single destination list inside the nav block, before either branch.
+    ("if(nav){if(noctOn()){",
+     "if(nav){const NAV_DESTS=" + DESTS + ";if(noctOn()){"),
+
+    # 1b. The nocturne menu reads the shared list instead of its own copy.
+    (DESTS + ".forEach(x=>{",
+     "NAV_DESTS.forEach(x=>{"),
+
+    # 1c. Every other layout appends each detail destination in the shared list that its own
+    #     nav does not already carry. That is what puts Returns after Production there.
+    ("nav.append(pb);nav.classList.add('halo-menu-panel');",
+     "nav.append(pb);"
+     "NAV_DESTS.forEach(x=>{if(x[2]!=='d')return;"
+     "if(nav.querySelector('[data-d=\"'+x[0]+'\"]'))return;"
+     "const db=document.createElement('button');db.dataset.d=x[0];"
+     "db.className='halo-insights-tab halo-dest-tab';"
+     "const cur=detail===x[0];db.setAttribute('aria-current',cur?'page':'false');"
+     "db.setAttribute('aria-label',x[1]);"
+     "db.innerHTML=haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0]==='halo:Returns'?'production':x[0])+'<span>'+x[1]+'</span>';"
+     "nav.append(db);});"
+     "nav.classList.add('halo-menu-panel');"),
+
+    # 2a. A count helper next to the number formatter.
+    ("function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}",
+     "function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}\n"
+     "function rtPl(n,one,many){return rtInt(n)+' '+(Number(n)===1?one:many)}"),
+
+    # 2b. Seven-day line.
+    ("Last 7 days: ${rtInt(winL)} lines, ${rtInt(winP)} pieces (${winN} of 7 days entered)",
+     "Last 7 days: ${rtPl(winL,'line','lines')}, ${rtPl(winP,'piece','pieces')} (${winN} of 7 days entered)"),
+
+    # 2c. Per-day rows.
+    ("${rtInt(x.lines)} lines<br><small>${rtInt(x.pieces)} pieces</small>",
+     "${rtPl(x.lines,'line','lines')}<br><small>${rtPl(x.pieces,'piece','pieces')}</small>"),
+
+    # 2d. Exchange rows.
+    ("rtInt(x.returns)+' returns'",
+     "rtPl(x.returns,'return','returns')"),
+
+    # 3a. The Returns page carries its own source age.
+    ("  const parts=[];",
+     "  const atAge=R.readAt?(()=>{const t=Date.parse(R.readAt);if(!Number.isFinite(t))return '';"
+     "const n=Math.floor((Date.now()-t)/60000);if(!(n>=0))return '';"
+     "return ' ('+(n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m')+' old)'})():'';\n"
+     "  const parts=[];"),
+    ("read ${esc(at)}", "read ${esc(at)}${atAge}"),
+
+    # 3b. The feed banner and the next-read plan are not mounted on the Returns page.
+    (" const old=root.querySelector('#feed-state');if(old)old.remove();if(!data)return;",
+     " const old=root.querySelector('#feed-state');if(old)old.remove();if(!data)return;\n"
+     " if(detail==='halo:Returns')return;"),
+    ("if(!data||DEMO())return;const head=root.querySelector('header');",
+     "if(!data||DEMO()||detail==='halo:Returns'){const ex=root.querySelector('.next-read-plan');if(ex)ex.remove();return;}"
+     "const head=root.querySelector('header');"),
+]
 
 
 def main():
-    with io.open(APP, encoding='utf-8') as fh:
-        src = fh.read()
-    if MARK in src:
-        print('already patched, nothing to do')
+    src = open(APP, encoding='utf-8').read()
+    if 'NAV_DESTS' in src:
+        print('already patched: app.js already carries NAV_DESTS')
         return 0
-
-    edits = []
-
-    # 1. the destination menu entry, next to Insights and Production
-    old_nav = "['halo:Insights','Insights','d'],['halo:Production','Production','d']"
-    new_nav = "['halo:Insights','Insights','d'],['halo:Production','Production','d'],['halo:Returns','Returns','d']"
-    edits.append((old_nav, new_nav))
-
-    # 2. its icon, so the menu button is not blank
-    old_icon = "haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0])"
-    new_icon = "haloIcon(x[0]==='halo:Insights'?'insights':x[0]==='halo:Production'?'production':x[0]==='halo:Returns'?'production':x[0])"
-    edits.append((old_icon, new_icon))
-
-    # 3. the render branch, beside the other two detail pages
-    old_render = "if(detail==='halo:Production'){main.innerHTML=prodView();title.textContent='Production';if(hp)hp.textContent='Daily production sheet';}"
-    new_render = old_render + " if(detail==='halo:Returns'){main.innerHTML=returnsView();title.textContent='Returns';if(hp)hp.textContent='Returns from the factory sheet';}"
-    edits.append((old_render, new_render))
-
-    for old, new in edits:
-        n = src.count(old)
+    out = src
+    for old, new in EDITS:
+        n = out.count(old)
         if n != 1:
-            print('FAIL: anchor found %d times, wanted 1: %s' % (n, old[:70]))
+            print('FAILED: anchor occurs %d times, expected 1: %r' % (n, old[:90]))
             return 1
-        src = src.replace(old, new, 1)
-
-    src = src + '\n' + VIEW
-    with io.open(APP, 'w', encoding='utf-8') as fh:
-        fh.write(src)
-    print('patched app.js, %d bytes' % len(src))
+        out = out.replace(old, new, 1)
+    open(APP, 'w', encoding='utf-8').write(out)
+    print('patched app.js: %d -> %d bytes' % (len(src), len(out)))
     return 0
 
 
