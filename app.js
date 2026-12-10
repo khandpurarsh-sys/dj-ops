@@ -2127,7 +2127,18 @@ function returnsView(){
   }else{
     parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
   }
-  parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>Separate from the returns sheet</small></span><b>${data.shopifyRequestRaised===undefined?'<small>not supplied</small>':esc(String(data.shopifyRequestRaised))}</b></div></section>`);
+  const SR=data.shopifyRequestRaised;
+  const srObj=(SR!==null&&typeof SR==='object');
+  const srDays=srObj&&Array.isArray(SR.days)?SR.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse():[];
+  const srHead=srObj?`${esc(SR.source||'Shopify')}${SR.asOfDay?' · as of '+rtDay(SR.asOfDay):''}${srDays.length?'':' · no day rows in this read'}`:'Separate from the returns sheet';
+  const srBody=(SR===undefined||SR===null)?'<small>not supplied</small>':(srObj?'':esc(String(SR)));
+  const srRows=srDays.map(x=>{
+    const rq=(x.requests===undefined||x.requests===null)?'<small>requests not listed</small>':rtPl(x.requests,'request','requests');
+    const rf=(x.refunds===undefined||x.refunds===null)?'–':rtPl(x.refunds,'refund','refunds');
+    const ex=(x.exchanges===undefined||x.exchanges===null)?'–':rtPl(x.exchanges,'exchange','exchanges');
+    return `<div class="line"><span>${rtDay(x.d)}</span><b>${rq}<br><small>${rf} · ${ex}</small></b></div>`;
+  }).join('');
+  parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>${srHead}</small></span><b>${srBody}</b></div>${srRows}</section>`);
   parts.push(`<p class="note" style="text-align:left">Days are entered in batches, so a missing day means not entered, never zero. This source carries no money and no order numbers, so no rupee figure appears here.</p>`);
   return parts.join('')
 }
