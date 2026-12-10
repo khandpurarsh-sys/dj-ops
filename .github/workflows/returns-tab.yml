@@ -1,0 +1,24 @@
+name: returns-tab
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ios-app
+          fetch-depth: 0
+      - name: Apply the Returns destination to app.js
+        run: |
+          python3 scripts/returns-tab.py
+      - name: Commit it to ios-app
+        run: |
+          git config user.name "dj-ops"
+          git config user.email "dj-ops@users.noreply.github.com"
+          git add app.js
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Add the Returns destination to the web app"
+          git push origin HEAD:ios-app
