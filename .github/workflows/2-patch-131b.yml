@@ -1,0 +1,38 @@
+name: patch-131b
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ios-app
+          fetch-depth: 0
+      - name: Restore the ios-app reader and add the approved kid
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/khandpurarsh-sys/dj-ops/04b944a/feed-v2-loader.mjs -o feed-v2-loader.mjs
+          echo "9529224d26d2797d60dd5314d51ab4ed78ca52074e204e4821906a26cfe35f0b  feed-v2-loader.mjs" | sha256sum -c -
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('feed-v2-loader.mjs'); s=p.read_text()
+          old="const OPTIONAL_ADDS=Object.freeze(['yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB']);"
+          new="const OPTIONAL_ADDS=Object.freeze(['yxNJE9dV','tHhbQ90n','ai6ADtGq','b4DNM6EB','XNOLNq6B']);"
+          assert s.count(old)==1, s.count(old)
+          p.write_text(s.replace(old,new))
+          print('roster add applied')
+          PY
+          node --check feed-v2-loader.mjs
+          node test/feed-v2.test.mjs
+      - name: Commit to ios-app
+        run: |
+          git config user.name "dj-ops"
+          git config user.email "dj-ops@users.noreply.github.com"
+          git add feed-v2-loader.mjs
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "reader: allow the approved Uday Duo kid (XNOLNq6B) [skip ci]"
+          git fetch -q origin ios-app
+          git rebase -q origin/ios-app
+          git push origin HEAD:ios-app
+          echo "head $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
