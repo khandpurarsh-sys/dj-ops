@@ -904,14 +904,17 @@ function haloCompose(html){
  return t.innerHTML;
 }
 let haloTransition=null,haloMorph=false,haloRenderedRoute=null;
+function rtToday(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}catch(e){return ''}}
 function rtDay(s){try{const d=new Date(String(s)+'T00:00:00+05:30');if(isNaN(d.getTime()))return esc(String(s));return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',timeZone:'Asia/Kolkata'})}catch(e){return esc(String(s))}}
 function rtInt(v){return (v===null||v===undefined||v==='')?'':Number(v).toLocaleString('en-IN')}
 function rtPl(n,one,many){return rtInt(n)+' '+(Number(n)===1?one:many)}
-function rtChannel(key,label,ch){
+function rtChannel(key,label,ch,latestDay){
   const h=[`<h2>${esc(label)}</h2>`];
   if(!ch){h.push('<section class="glass list"><div class="line"><span>Not in this read<br><small>This channel was not part of the returns read.</small></span></div></section>');return h.join('')}
   const days=Array.isArray(ch.days)?ch.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))):null;
   const newest=ch.newestEnteredDay?`last entered ${rtDay(ch.newestEnteredDay)}`:'last entered date not given';
+  const behind=(()=>{if(!latestDay||!ch.newestEnteredDay)return 0;const a=Date.parse(String(ch.newestEnteredDay)+'T00:00:00+05:30'),b=Date.parse(String(latestDay)+'T00:00:00+05:30');if(!isFinite(a)||!isFinite(b))return 0;return Math.round((b-a)/86400000)})();
+  const quietNote=behind>0?` · nothing entered for ${rtPl(behind,'day','days')} since then`:'';
   if(!days||!days.length){
     h.push(`<section class="glass list"><div class="line"><span>No entries<br><small>${esc(newest)}. Nothing has been entered for this channel yet, which is not the same as zero returns.</small></span></div></section>`);
     return h.join('')
@@ -922,12 +925,14 @@ function rtChannel(key,label,ch){
     const from=new Date(end.getTime()-6*86400000);
     days.forEach(x=>{const d=new Date(String(x.d)+'T00:00:00+05:30');if(!isNaN(d.getTime())&&d>=from&&d<=end){winN++;winL+=Number(x.lines)||0;winP+=Number(x.pieces)||0}});
   }
-  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtPl(winL,'line','lines')}, ${rtPl(winP,'piece','pieces')} (${winN} of 7 days entered)`:'No entered day inside the last seven days'}</small></span><b>›</b></div></section>`);
+  h.push(`<section class="glass list"><div class="line"><span>${esc(newest)}<br><small>${winN?`Last 7 days: ${rtPl(winL,'line','lines')}, ${rtPl(winP,'piece','pieces')} (${winN} of 7 days entered)${quietNote}`:('No entered day inside the last seven days'+quietNote)}</small></span><b>›</b></div></section>`);
+  const today=rtToday();
   const rows=days.slice().reverse().map(x=>{
     const split=(x.customerLines!==undefined&&x.customerLines!==null&&x.courierLines!==undefined&&x.courierLines!==null)
       ?`<br><small>Customer ${rtInt(x.customerLines)} · Courier ${rtInt(x.courierLines)}</small>`
       :'<br><small>Split not available for this day</small>';
-    return `<div class="line"><span>${rtDay(x.d)}${split}</span><b>${rtPl(x.lines,'line','lines')}<br><small>${rtPl(x.pieces,'piece','pieces')}</small></b></div>`});
+    const isToday=!!(today&&String(x.d)===today);
+    return `<div class="line"><span>${rtDay(x.d)}${isToday?'<br><small>Today, still being entered</small>':''}${split}</span><b>${rtPl(x.lines,'line','lines')}<br><small>${rtPl(x.pieces,'piece','pieces')}</small></b></div>`});
   h.push(`<section class="glass list">${rows.join('')}</section>`);
   h.push(`<p class="note" style="text-align:left">Newest entered day first. Days with no rows are not shown because they have not been entered, not because they were zero. Pieces are as the sheet says; duplicate tracking numbers count as separate lines.</p>`);
   return h.join('')
@@ -945,7 +950,8 @@ function returnsView(){
   const atAge=R.readAt?(()=>{const t=Date.parse(R.readAt);if(!Number.isFinite(t))return '';const n=Math.floor((Date.now()-t)/60000);if(!(n>=0))return '';return ' ('+(n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m')+' old)'})():'';
   const parts=[];
   parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}${atAge}</small></b></div></section>`);
-  [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k])));
+  const latestDay=[CH.myntra,CH.shopify,CH.ajio,CH.nyka].map(c=>c&&c.newestEnteredDay).filter(Boolean).sort().pop()||null;
+  [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k],latestDay)));
   const X=R.exchange;
   if(X){
     const xd=Array.isArray(X.days)?X.days:[];
