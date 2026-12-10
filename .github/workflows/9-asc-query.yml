@@ -37,26 +37,31 @@ jobs:
                   try: body=json.loads(e.read().decode() or '{}')
                   except Exception: body={'raw':'unreadable'}
                   return e.code, body
-          st, apps = g('/v1/apps', {'filter[bundleId]':'com.arsh.djops','limit':'10'})
-          p('APPS_STATUS', st)
-          p('APPS', json.dumps(apps)[:1200])
-          appid=None
-          for a in apps.get('data',[]):
-              if a.get('attributes',{}).get('bundleId')=='com.arsh.djops': appid=a['id']
-          p('APP_ID', appid)
-          if appid:
-              st2, b = g('/v1/builds', {'filter[app]':appid,'limit':'6','sort':'-uploadedDate','fields[builds]':'version,processingState,uploadedDate,expired,usesNonExemptEncryption,minOsVersion'})
-              p('BUILDS_STATUS', st2)
-              for row in b.get('data',[]):
-                  at=row.get('attributes',{})
-                  p('BUILD', at.get('version'), 'state=', at.get('processingState'), 'uploaded=', at.get('uploadedDate'), 'expired=', at.get('expired'), 'nonExemptEnc=', at.get('usesNonExemptEncryption'), 'minOS=', at.get('minOsVersion'))
-              st3, pv = g('/v1/preReleaseVersions', {'filter[app]':appid,'limit':'6','fields[preReleaseVersions]':'version,platform'})
-              p('PRE_STATUS', st3, json.dumps(pv.get('data',[]))[:600])
-              for row in b.get('data',[]):
-                  bid=row['id']; ver=row.get('attributes',{}).get('version')
-                  st4, bg = g('/v1/builds/%s/relationships/betaGroups'%bid)
-                  p('BETA_GROUPS', ver, st4, json.dumps(bg.get('data',[]))[:300])
-                  st5, br = g('/v1/betaAppReviewSubmissions', {'filter[build]':bid})
-                  p('BETA_REVIEW', ver, st5, json.dumps(br.get('data',[]))[:300])
+          appid='6826170835'
+          st, bgs = g('/v1/betaGroups', {'filter[app]':appid,'limit':'20'})
+          p('BETA_GROUPS_LIST', st)
+          if st==200:
+              for grp in bgs.get('data',[]):
+                  at=grp.get('attributes',{})
+                  p('GROUP', grp['id'], at.get('name'), 'internal=', at.get('isInternalGroup'))
+              st2, bl = g('/v1/builds', {'filter[app]':appid,'limit':'10','fields[builds]':'version'})
+              id129=None
+              for row in bl.get('data',[]):
+                  if row.get('attributes',{}).get('version')=='129': id129=row['id']
+              p('ID129', id129)
+              for grp in bgs.get('data',[]):
+                  gname=grp.get('attributes',{}).get('name')
+                  st3, rel = g('/v1/betaGroups/%s/relationships/builds'%grp['id'], {'limit':'50'})
+                  ids=[x['id'] for x in rel.get('data',[])] if st3==200 else []
+                  p('GROUP_BUILDS', gname, st3, 'has129=', (id129 in ids) if id129 else 'unknown', 'count=', len(ids))
+                  st4, tst = g('/v1/betaGroups/%s/betaTesters'%grp['id'], {'limit':'50','fields[betaTesters]':'firstName,lastName,email,inviteType,state'})
+                  if st4==200:
+                      for t in tst.get('data',[]):
+                          at2=t.get('attributes',{})
+                          p('TESTER', gname, at2.get('firstName'), at2.get('lastName'), at2.get('email'), at2.get('inviteType'), at2.get('state'))
+                  else:
+                      p('TESTERS_ERR', gname, st4, json.dumps(tst)[:200])
+          else:
+              p('BETA_GROUPS_LIST_BODY', json.dumps(bgs)[:400])
           open(os.environ['GITHUB_STEP_SUMMARY'],'a').write('\n'.join('    '+l for l in out)+'\n')
           PY
