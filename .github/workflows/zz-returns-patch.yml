@@ -1,5 +1,8 @@
 name: zz-returns-patch
-on: workflow_dispatch
+on:
+  push:
+    branches: [build119-returns]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
