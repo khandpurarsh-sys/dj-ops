@@ -2122,7 +2122,7 @@ function returnsView(){
   const X=R.exchange;
   if(X){
     const xd=Array.isArray(X.days)?X.days:[];
-    const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${(x.returns===undefined||x.returns===null)?'<small>not listed</small>':rtPl(x.returns,'return','returns')}</b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
+    const exCell=(v,one,many)=>(v===undefined||v===null)?(many+' not listed'):rtPl(v,one,many);const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${exCell(x.returns,'return','returns')}<br><small>${exCell(x.exchanges,'exchange','exchanges')}</small></b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
     parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
   }else{
     parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
