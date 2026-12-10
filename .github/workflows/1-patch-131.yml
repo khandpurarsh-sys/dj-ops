@@ -1,0 +1,40 @@
+name: patch-131
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ios-app
+          fetch-depth: 0
+      - name: Take main's reader
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/khandpurarsh-sys/dj-ops/main/feed-v2-loader.mjs -o feed-v2-loader.mjs
+          echo "c5eeebdb99ef9ce5a95a5b5d7c347938bd8128938549835ce2eb619430fea41a  feed-v2-loader.mjs" | sha256sum -c -
+          node --check feed-v2-loader.mjs
+      - name: h1.hl on the no-data title
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('app.js'); s=p.read_text()
+          old='<div><h1>Dressjet Ops</h1><p>Figures not loaded yet</p></div>'
+          new='<div><h1 class="hl">Dressjet Ops</h1><p>Figures not loaded yet</p></div>'
+          assert s.count(old)==1, s.count(old)
+          p.write_text(s.replace(old,new))
+          print('h1.hl applied')
+          PY
+          node --check app.js
+      - name: Commit to ios-app
+        run: |
+          git config user.name "dj-ops"
+          git config user.email "dj-ops@users.noreply.github.com"
+          git add app.js feed-v2-loader.mjs
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "reader: take main's loader (approvals + archive endpoint); no-data title class [skip ci]"
+          git fetch -q origin ios-app
+          git rebase -q origin/ios-app
+          git push origin HEAD:ios-app
+          echo "head $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
