@@ -1,0 +1,21 @@
+name: cleanup-temp
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Remove the temporary workflows
+        run: |
+          git config user.name "dj-ops"
+          git config user.email "dj-ops@users.noreply.github.com"
+          for f in .github/workflows/1-patch-131.yml .github/workflows/2-patch-131b.yml .github/workflows/patch-130.yml .github/workflows/asc130.yml .github/workflows/cleanup-temp.yml; do git rm -q --ignore-unmatch "$f"; done
+          if git diff --cached --quiet; then echo "nothing to remove"; exit 0; fi
+          git commit -m "ci: remove temporary patch and asc workflows [skip ci]"
+          git push origin HEAD:main
+          echo "removed" >> "$GITHUB_STEP_SUMMARY"
