@@ -11,40 +11,20 @@ jobs:
         with:
           ref: ios-app
           fetch-depth: 0
-      - name: Patch the Shopify request line on ios-app, then cancel the build it starts
+      - name: Patch the Shopify request line, then cancel the build it starts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -uo pipefail
-          python3 - <<'PY'
-          p = 'app.js'
-          s = open(p, encoding='utf-8').read()
-          anchor = "  parts.push(`<section class=\"glass list\"><div class=\"line\"><span>Shopify request raised<br><small>Separate from the returns sheet</small></span><b>${data.shopifyRequestRaised===undefined?'<small>not supplied</small>':esc(String(data.shopifyRequestRaised))}</b></div></section>`);"
-          new = """  const SR=data.shopifyRequestRaised;
-  const srObj=(SR!==null&&typeof SR==='object');
-  const srDays=srObj&&Array.isArray(SR.days)?SR.days.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse():[];
-  const srHead=srObj?`${esc(SR.source||'Shopify')}${SR.asOfDay?' · as of '+rtDay(SR.asOfDay):''}${srDays.length?'':' · no day rows in this read'}`:'Separate from the returns sheet';
-  const srBody=(SR===undefined||SR===null)?'<small>not supplied</small>':(srObj?'':esc(String(SR)));
-  const srRows=srDays.map(x=>{
-    const rq=(x.requests===undefined||x.requests===null)?'<small>requests not listed</small>':rtPl(x.requests,'request','requests');
-    const rf=(x.refunds===undefined||x.refunds===null)?'–':rtPl(x.refunds,'refund','refunds');
-    const ex=(x.exchanges===undefined||x.exchanges===null)?'–':rtPl(x.exchanges,'exchange','exchanges');
-    return `<div class="line"><span>${rtDay(x.d)}</span><b>${rq}<br><small>${rf} · ${ex}</small></b></div>`;
-  }).join('');
-  parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>${srHead}</small></span><b>${srBody}</b></div>${srRows}</section>`);"""
-          n = s.count(anchor)
-          print('anchor occurrences:', n)
-          if n != 1:
-              raise SystemExit('anchor count is not 1, refusing to patch')
-          open(p, 'w', encoding='utf-8').write(s.replace(anchor, new))
-          print('patched, bytes now', len(s.replace(anchor, new)))
-          PY
+          git fetch origin main --depth=1
+          git show origin/main:scripts/ios_returns_line.py > /tmp/patch.py
+          python3 /tmp/patch.py app.js || exit 1
           git diff --stat
           git config user.name build
           git config user.email build@users.noreply.github.com
           git add app.js
           git commit -m "returns: render the Shopify request line from the object it is"
-          git push
+          git push || exit 1
           SHA=$(git rev-parse HEAD)
           echo "pushed $SHA"
           sleep 15
