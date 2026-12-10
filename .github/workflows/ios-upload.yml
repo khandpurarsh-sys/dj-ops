@@ -1,0 +1,27 @@
+name: ios-upload
+# Dispatches the iOS build workflow on the ios-app branch with sign_and_upload=true.
+# The dispatch UI's sign_and_upload toggle did not carry through as true when the
+# workflow was dispatched from a branch other than the default, so this job calls the
+# API directly with the input spelled out.
+on:
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dispatch ios.yml on ios-app with sign_and_upload
+        run: |
+          set -e
+          code=$(curl -s -o resp.json -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/ios.yml/dispatches" \
+            -d '{"ref":"ios-app","inputs":{"sign_and_upload":"true"}}')
+          echo "status: $code"
+          cat resp.json || true
+          if [ "$code" != "204" ]; then echo "DISPATCH FAILED"; exit 1; fi
+          echo "DISPATCH OK"
