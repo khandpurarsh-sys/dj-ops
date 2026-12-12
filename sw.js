@@ -1,4 +1,4 @@
-const V='djops-shell-v15-static-v2-dual-endpoint';
+const V='djops-shell-v16-static-v2-dual-endpoint';
 const SHELL=['./','index.html','app.js','crypto.js','feed-v2-loader.mjs','style.css','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>fetch(u,{cache:'reload'}).then(r=>c.put(u,r))))));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))));self.clients.claim();});
