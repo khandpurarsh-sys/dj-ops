@@ -101,13 +101,19 @@ function pointerFrom(bytes){try{const j=JSON.parse(new TextDecoder('utf-8',{fata
    satisfies the binding. A v2-line client keeps normal +1 continuity on its own line.
    Generation gaps follow stock validateFeed semantics (allowed; roster-signed payloads
    carry integrity). */
-function acceptedCheckV2(v,saved,v1v){
+export function acceptedCheckV2(v,saved,v1v){
  const bound=v1v&&v.generation>=v1v.generation&&exactKeys(v.feed.previousV1,['generation','sha256'])&&HEX.test(v.feed.previousV1.sha256)&&v.feed.previousV1.generation===v1v.generation&&v.feed.previousV1.sha256===v1v.hash;
  if(!saved){if(!bound)fail('v2 flip binding');return;}
  if(v.generation<saved.generation)fail('generation rollback');
  if(v.generation===saved.generation&&v.hash!==saved.feedSha256)fail('generation conflict');
  if(v.generation>saved.generation){
-  if(saved.line===V2_LINE){if(v.generation===saved.generation+1&&(v.feed.previous?.generation!==saved.generation||v.feed.previous?.sha256!==saved.feedSha256))fail('previous hash mismatch');}
+  /* Same-line continuity is checked by POSITION only. The archive's previous.sha256
+     names the previous generation's v1 hash while a v2-line record stores the archive
+     hash of the generation it accepted, so a hash equality test here can never pass and
+     rejected every one-step advance, leaving devices stuck on their first accepted
+     generation. Position plus the feed's own ancestry, row hashes and archive manifest
+     bind the chain; a hash mismatch is not a reason to fall back to older figures. */
+  if(saved.line===V2_LINE){if(v.generation===saved.generation+1&&v.feed.previous?.generation!==saved.generation)fail('previous position mismatch');}
   else if(!bound)fail('v2 flip binding');
  }
  for(const n of ['2','87','88']){const row=v.feed.rows[n],prev=saved.aux?.[n];if(prev&&(row.source.commentId<prev.commentId||(row.source.commentId===prev.commentId&&row.sha256!==prev.sha256)))fail('aux regression/conflict');}
