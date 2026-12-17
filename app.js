@@ -897,6 +897,8 @@ function haloCompose(html){
   if(search){const box=search.closest('section')||search;const finder=document.createElement('details');finder.className='halo-finder';finder.innerHTML='<summary>Find something <span aria-hidden="true">+</span></summary>';grid?grid.after(finder):box.before(finder);finder.append(box);}
  }
  if(detail==='halo:Returns'){main.innerHTML=returnsView();title.textContent='Returns';if(hp)hp.textContent='Returns from the factory sheet';}
+ if(/^rtc:/.test(detail||'')){main.innerHTML=rtChannelView(detail.slice(4));title.textContent='Returns';if(hp)hp.textContent='Returns by channel';}
+ if(/^rtd:/.test(detail||'')){const q=detail.slice(4).split('|');main.innerHTML=rtDayView(q[0],q[1]);title.textContent='Returns';if(hp)hp.textContent='Returns for one day';}
  if(detail==='halo:Insights'){head.classList.add('hi-header');rail.classList.add('hi-rail');main.innerHTML=haloInsights();haloInsightDesk(main);cleanInsights(main);dailyPanel(main);main.classList.add('hi-main');title.textContent='Insights';if(hp)hp.textContent='Business signals & ideas to test';}
  if(detail==='halo:Production'){main.innerHTML=prodView();title.textContent='Production';if(hp)hp.textContent='Daily production sheet';}
  const insightLink=document.createElement('button');insightLink.className='halo-insights-link';insightLink.dataset.d='halo:Insights';insightLink.textContent='Insights ↗';if(detail!=='halo:Insights')rail.append(insightLink);
@@ -939,6 +941,81 @@ function rtChannel(key,label,ch,latestDay){
   h.push(`<p class="note" style="text-align:left">Newest entered day first. Days with no rows are not shown because they have not been entered, not because they were zero. Pieces are as the sheet says; duplicate tracking numbers count as separate lines.</p>`);
   return h.join('')
 }
+/* RT-PRICES-PORT */
+const RT_LABELS={myntra:'Myntra',shopify:'Shopify',ajio:'Ajio',nyka:'Nyka'};
+function rtRupees(v){const n=Number(v);if(!Number.isFinite(n))return '';return '\u20b9'+n.toLocaleString('en-IN')}
+function rtStamp(s){try{const d=new Date(String(s));if(isNaN(d.getTime()))return '';return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'Asia/Kolkata'}).toUpperCase()}catch(e){return ''}}
+function rtTodayIst(){try{return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})}catch(e){return ''}}
+function rtSplit(v,one,many){return (v===null||v===undefined)?(many+' not listed'):rtPl(v,one,many)}
+function rtMoney(v){if(v===null||v===undefined||v==='')return 'not valued';return rtRupees(v)}
+function rtDaysOf(ch){return (ch&&Array.isArray(ch.days))?ch.days:null}
+function rtBasisBlock(R){
+  const b=(R&&R.basis)||'';
+  if(!b)return '';
+  return `<section class="glass list"><div class="line" style="border:0"><span><small>How these amounts are valued</small><br><small>${esc(b)}</small></span><b></b></div></section>`;
+}
+function rtChannelData(key){const R=data&&data.returns;return R&&R.factory&&R.factory.channels?R.factory.channels[key]:null}
+function rtPricesNote(P){
+  if(!P)return '';
+  const when=rtStamp(P.asOf);
+  const head=(P.carried===true)?('prices carried from '+esc(when||'an earlier read')):('prices read '+esc(when||'just now'));
+  const C=P.coverage||{};
+  const cov=(C.lines!==undefined&&C.lines!==null)?(rtInt(C.valuedLines)+' of '+rtInt(C.lines)+' lines priced'+(C.unvaluedLines?(' \u00b7 '+rtInt(C.unvaluedLines)+' unpriced'):'')):'';
+  const src=(P.source||P.basis)?`<br><small>${esc(P.source||'')}${P.source&&P.basis?' \u00b7 ':''}${esc(P.basis||'')}</small>`:'';
+  return `<section class="glass list"><div class="line"><span>Prices${src}<br><small>${head}</small></span><b><small>${cov}</small></b></div></section>`;
+}
+function rtWindowRow(T,k,title,key){
+  const w=(T&&T[k])||{};const entered=Number(w.enteredDays)||0;
+  if(entered===0)return `<div class="line"${k==='today'&&key?' data-d="rtd:'+key+'|'+rtTodayIst()+'"':''}><span>${title}<br><small>${w.windowDays?rtInt(w.windowDays)+'-day window':'window'}</small></span><b>Not entered<br><small>nothing entered</small></b></div>`;
+  const withheld=(w.amountWithheld===true)?(`<br><small>amount leaves out ${rtPl(w.unvaluedLines,'unpriced line','unpriced lines')}${w.withheldDays?' over '+rtPl(w.withheldDays,'day','days'):''}</small>`):'';
+  return `<div class="line"${k==='today'&&key?' data-d="rtd:'+key+'|'+rtTodayIst()+'"':''}><span>${title}<br><small>${rtInt(entered)} of ${rtInt(w.windowDays)} days entered</small></span><b>${rtRupees(w.amount)}<br><small>${rtPl(w.pieces,'piece','pieces')} \u00b7 ${rtPl(w.returns,'return','returns')}</small>${withheld}</b></div>`;
+}
+function rtChannelCard(key,ch){
+  const label=esc(RT_LABELS[key]||key);
+  if(!ch)return `<section class="glass list"><div class="line" data-d="rtc:${key}"><span>${label}<br><small>Not in this read</small></span><b>Not in this read</b></div></section>`;
+  const T=ch.totals||{};const d7=T.d7||{};const td=T.today||{};
+  const D=rtDaysOf(ch);
+  const dayToday=D?(D.find(x=>String(x.d)===String(rtTodayIst()))||null):null;
+  const entered=(Number(td.enteredDays)||0)!==0;
+  const newest=ch.newestEnteredDay||null;
+  const quiet=newest?('no entry since '+rtDay(newest)):'today Not entered';
+  const left=`<span>${label}<br><small>${entered?(rtPl(dayToday?dayToday.pieces:td.pieces,'piece','pieces')+' \u00b7 '+rtPl(dayToday?(dayToday.returns===undefined?dayToday.lines:dayToday.returns):td.returns,'return','returns')+' today'):quiet}</small></span>`;
+  const right=entered?`<b>${rtMoney(dayToday?dayToday.amount:td.amount)}</b>`:'<b>Not entered<br><small>today</small></b>';
+  const d7entered=(Number(d7.enteredDays)||0)!==0;
+  const d7bit=d7entered
+    ?`<div class="line" style="border:0;padding-top:0"><span><small>Last 7 days \u00b7 ${rtInt(d7.enteredDays)} of ${rtInt(d7.windowDays)} days entered</small></span><b>${rtMoney(d7.amount)}<br><small>${rtPl(d7.pieces,'piece','pieces')} \u00b7 ${rtPl(d7.returns,'return','returns')}</small></b></div>`
+    :'<div class="line" style="border:0;padding-top:0"><span><small>Last 7 days</small></span><b><small>Not entered</small></b></div>';
+  const withheld=(entered&&td.amountWithheld===true)?`<div class="line" style="border:0"><span><small>Amount leaves out ${rtPl(td.unvaluedLines,'unpriced line','unpriced lines')} today</small></span><b></b></div>`:'';
+  return `<section class="glass list"><div class="line" data-d="rtc:${key}">${left}${right}</div>${d7bit}${withheld}</section>`;
+}
+function rtChannelView(key){
+  const CH=rtChannelData(key);const label=RT_LABELS[key]||key;
+  const R=data&&data.returns;const basis=(R&&R.basis)||'';
+  const T=(CH&&CH.totals)||{};
+  const D=rtDaysOf(CH);
+  const days=D?D.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse():[];
+  const newest=(CH&&CH.newestEnteredDay)||null;
+  const rows=days.length?days.map(x=>{
+    const ex=(x.amountExcludesUnvalued===true)?`<br><small>amount leaves out ${rtPl(x.unvaluedLines,'unpriced line','unpriced lines')}</small>`:'';
+    return `<div class="line" data-d="rtd:${key}|${esc(String(x.d))}"><span>${rtDay(x.d)}<br><small>${rtPl(x.pieces,'piece','pieces')} \u00b7 ${rtSplit(x.customerLines,'customer line','customer lines')} \u00b7 ${rtSplit(x.courierLines,'courier line','courier lines')}</small></span><b>${rtMoney(x.amount)}<br><small>${rtPl(x.returns===undefined?x.lines:x.returns,'return','returns')}</small>${ex}</b></div>`}).join(''):`<div class="line"><span>No day has an entry yet<br><small>Nothing entered for ${esc(label)}.</small></span></div>`;
+  const basisLine=basis?`<div class="line" style="border:0"><span><small>${esc(basis)}</small></span><b></b></div>`:'';
+  return `<h2>${esc(label)}</h2><section class="glass list">${rtWindowRow(T,'today','Today',key)}${rtWindowRow(T,'d7','Last 7 days','')}${rtWindowRow(T,'d30','Last 30 days','')}${basisLine}</section><h2>Days</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${newest?'Newest entered day '+rtDay(newest)+'. ':'No entered day. '}Tap a day for its figures.</p>`;
+}
+function rtDayView(key,d){
+  const CH=rtChannelData(key);const label=RT_LABELS[key]||key;
+  const R=data&&data.returns;const basis=(R&&R.basis)||'';
+  const D=rtDaysOf(CH);
+  const day=D?(D.find(x=>String(x.d)===String(d))||null):null;
+  if(!day)return `<h2>${esc(label)} \u00b7 ${rtDay(d)}</h2><section class="glass list"><div class="line"><span>Not entered<br><small>Nothing has been entered for this day.</small></span><b>Not entered</b></div></section>`;
+  const L=Array.isArray(day.l)?day.l:[];
+  const lines=(day.lComplete===true&&L.length)?L.map(x=>{const sku=String(x[0]||'');const q=x[1];const a=x[2];return `<div class="line"><span>${esc(sku)}<br><small>${esc(String(q))} pcs</small></span><b>${(a===null||a===undefined)?'not valued':rtRupees(a)}</b></div>`}).join(''):'';
+  const excl=(day.amountExcludesUnvalued===true)?`<div class="line"><span>Amount leaves out<br><small>${rtPl(day.unvaluedLines,'unpriced line','unpriced lines')}</small></span><b></b></div>`:'';
+  const basisLine=basis?`<div class="line" style="border:0"><span><small>${esc(basis)}</small></span><b></b></div>`:'';
+  const noteLine=day.note?`<div class="line" style="border:0"><span><small>${esc(day.note)}</small></span><b></b></div>`:'';
+  const unpriced=(day.unvaluedLines?`<div class="line"><span>Unpriced lines</span><b>${rtInt(day.unvaluedLines)}</b></div>`:'');
+  return `<h2>${esc(label)} \u00b7 ${rtDay(day.d)}</h2><section class="glass list"><div class="line"><span>Amount<br><small>${rtPl(day.returns===undefined?day.lines:day.returns,'return','returns')} \u00b7 ${rtPl(day.pieces,'piece','pieces')}</small></span><b>${rtMoney(day.amount)}</b></div>${basisLine}${excl}<div class="line"><span>Split<br><small>who sent it back</small></span><b>${rtSplit(day.customerLines,'customer','customer')}<br><small>${rtSplit(day.courierLines,'courier','courier')}</small></b></div>${unpriced}${noteLine}</section>${lines?`<h2>Lines</h2><section class="glass list">${lines}</section>`:''}`;
+}
+const RT_EXCHANGE_NOTE='<p class="note" style="text-align:left">A separate, order-level log: its rows carry no channel, tracking or SKU. Its dates and counts are its own, and its rows do not correspond to the channel lines above.</p>';
 function returnsView(){
   const R=data&&data.returns;
   if(!R){
@@ -952,15 +1029,15 @@ function returnsView(){
   const atAge=R.readAt?(()=>{const t=Date.parse(R.readAt);if(!Number.isFinite(t))return '';const n=Math.floor((Date.now()-t)/60000);if(!(n>=0))return '';return ' ('+(n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m')+' old)'})():'';
   const parts=[];
   parts.push(`<section class="glass list"><div class="line"><span>Source<br><small>${esc(R.source||'factory-return-sheet')}</small></span><b><small>read ${esc(at)}${atAge}</small></b></div></section>`);
-  const latestDay=[CH.myntra,CH.shopify,CH.ajio,CH.nyka].map(c=>c&&c.newestEnteredDay).filter(Boolean).sort().pop()||null;
-  [['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(rtChannel(k,l,CH[k],latestDay)));
+  if(R.readAtNote)parts.push(`<p class="note" style="text-align:left">${esc(R.readAtNote)}</p>`);
+  const PR=R.prices;if(PR)parts.push(rtPricesNote(PR));parts.push(rtBasisBlock(R));[['myntra','Myntra'],['shopify','Shopify'],['ajio','Ajio'],['nyka','Nyka']].forEach(([k,l])=>parts.push(PR?rtChannelCard(k,CH[k]):rtChannel(k,l,CH[k])));
   const X=R.exchange;
   if(X){
     const xd=Array.isArray(X.days)?X.days:[];
     const exCell=(v,one,many)=>(v===undefined||v===null)?(many+' not listed'):rtPl(v,one,many);const rows=xd.length?xd.slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))).reverse().map(x=>`<div class="line"><span>${rtDay(x.d)}</span><b>${exCell(x.returns,'return','returns')}<br><small>${exCell(x.exchanges,'exchange','exchanges')}</small></b></div>`).join(''):'<div class="line"><span>No exchange days in this read</span></div>';
-    parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section><p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
+    parts.push(`<h2>Exchange</h2><section class="glass list">${rows}</section>`+RT_EXCHANGE_NOTE+`<p class="note" style="text-align:left">${X.asOfDay?'As of '+rtDay(X.asOfDay)+'. ':''}${esc(X.source||'')}${(X.returns===undefined&&!xd.length)?' Nothing listed for exchange in this read.':''}</p>`);
   }else{
-    parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`);
+    parts.push(`<h2>Exchange</h2><section class="glass list"><div class="line"><span>Not listed<br><small>No exchange block in this read.</small></span></div></section>`+RT_EXCHANGE_NOTE);
   }
   const SR=data.shopifyRequestRaised;
   const srObj=(SR!==null&&typeof SR==='object');
@@ -974,7 +1051,7 @@ function returnsView(){
     return `<div class="line"><span>${rtDay(x.d)}</span><b>${rq}<br><small>${rf} · ${ex}</small></b></div>`;
   }).join('');
   parts.push(`<section class="glass list"><div class="line"><span>Shopify request raised<br><small>${srHead}</small></span><b>${srBody}</b></div>${srRows}</section>`);
-  parts.push(`<p class="note" style="text-align:left">Days are entered in batches, so a missing day means not entered, never zero. This source carries no money and no order numbers, so no rupee figure appears here.</p>`);
+  parts.push(`<p class="note" style="text-align:left">Days are entered in batches, so a missing day means not entered, never zero. Every amount is the counted pieces times the catalogue selling price: a valuation of returned goods, never money received, and never added to online or retail revenue.</p>`);
   return parts.join('')
 }
 
