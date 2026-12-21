@@ -249,6 +249,11 @@ final class UITestDriver {
               };
               push('periods-injected');
             }
+            /* Demo mode has no lock, so the driver never clicks anything and
+               st.clicks stays 0. The wait stage that finds the tab bar and runs the
+               render assertion must start here instead of on the first click. */
+            st.stage = 'wait';
+            st.lastRf = Date.now();
           }
           if (!inputs.length && !window.__rtDone && st.clicks > 0) {
             window.__rtDone = 1;
