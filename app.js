@@ -1705,14 +1705,30 @@ function periodsBlock(){
  if(!P||!P.online||!P.retail)return '';
  const lab={today:'Today','7d':'Last 7 days','30d':'Last 30 days',all:'All time'};
  const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
- const shortDay=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d));return m?(Number(m[3])+' '+MON[Number(m[2])-1]):String(d)};
+ const par=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d));return m?{d:Number(m[3]),m:Number(m[2])-1}:null};
+ const shortDay=d=>{const x=par(d);return x?(x.d+' '+MON[x.m]):String(d)};
+ const span=ds=>{
+  const xs=(ds||[]).map(par).filter(Boolean).sort((a,b)=>a.m-b.m||a.d-b.d);
+  if(!xs.length)return '';
+  const sameMonth=xs.every(x=>x.m===xs[0].m),consecutive=xs.every((x,i)=>i===0||(x.m===xs[i-1].m&&x.d===xs[i-1].d+1));
+  if(sameMonth&&consecutive&&xs.length>2)return xs[0].d+'-'+xs[xs.length-1].d+' '+MON[xs[0].m];
+  return xs.map(x=>x.d+' '+MON[x.m]).join(', ');
+ };
  const money=v=>(v===null||v===undefined||v==='')?'\u2014':inr(v);
+ const cov=q=>{
+  const miss=(q.daysMissing||[]).length;
+  const completed=(q.daysCovered!=null&&q.daysMissing)?(q.daysCovered+miss):q.daysInWindow;
+  const out=[];
+  if(q.daysCovered!=null&&completed)out.push(q.daysCovered+' of '+completed+' completed days');
+  if(miss)out.push('no read for '+span(q.daysMissing));
+  if(q.daysInWindow!=null&&completed!=null&&q.daysInWindow>completed)out.push('today separate');
+  return out.join(' \u00b7 ');
+ };
  const row=(k,q)=>{
   if(!q)return '';
   const held=q.held===true||q.inr===null||q.inr===undefined;
-  const miss=(q.daysMissing&&q.daysMissing.length)?('missing '+q.daysMissing.map(shortDay).join(', ')):'no real read';
-  const cov=q.statement?String(q.statement):((q.daysCovered!=null)?(q.daysCovered+' of '+(q.daysInWindow!=null?q.daysInWindow:'?')+' days'):'');
-  return `<div class="line"><span>${esc(lab[k]||k)}<br><small>${esc(cov)}</small></span><b>${held?('Not held<small>'+esc(miss)+'</small>'):SV(money(q.inr))}</b></div>`;
+  const line=(k==='today')?'':cov(q);
+  return `<div class="line"><span>${esc(lab[k]||k)}<br><small>${esc(line)}</small></span><b>${held?('Not held<small>'+esc((q.daysMissing&&q.daysMissing.length)?('no read for '+span(q.daysMissing)):'no real read')+'</small>'):SV(money(q.inr))}</b></div>`;
  };
  const side=obj=>['today','7d','30d','all'].map(k=>row(k,obj[k])).join('');
  return `<h2>Periods \u00b7 each figure with the days it covers</h2><section class="glass list"><div class="line" style="border:0"><span><small>Online</small></span><b></b></div>${side(P.online)}<div class="line" style="border:0"><span><small>Retail</small></span><b></b></div>${side(P.retail)}</section>`;
