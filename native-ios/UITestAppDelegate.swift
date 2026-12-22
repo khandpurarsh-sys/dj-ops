@@ -224,36 +224,20 @@ final class UITestDriver {
              approvedRoster requires every non-removable real recipient to be present in
              the feed, so a synthetic payload is rejected at "recipient set" before any
              decrypt. Rendering is therefore driven through the app's bundled demo
-             dataset (demo-data.js, dj_demo=1), which needs no device key at all.
-             The periods block is injected here so the assertion below has a figure to
-             find; the app itself is untouched. */
+             dataset (demo-data.js, dj_demo=1), which needs no device key at all and
+             carries a periods block of its own. Nothing is injected into the app here. */
           if (EXPMODE && !localStorage.getItem('dj_demo')) {
             try { localStorage.setItem('dj_demo', '1'); } catch (e) {}
             location.reload();
             return render('demo-armed');
           }
-          if (EXPMODE && !window.__djPeriods) {
-            window.__djPeriods = 1;
-            if (window.DJ_DEMO && window.DJ_DEMO.build) {
-              var ob = window.DJ_DEMO.build;
-              window.DJ_DEMO.build = function(){
-                var d = ob();
-                try {
-                  if (d && d.main) {
-                    var q = function(inr, cov, win){ return {inr: inr, daysCovered: cov, daysInWindow: win, daysMissing: []}; };
-                    d.main.periods = {online: {today: q(80681, 1, 1), '7d': q(1840346, 7, 7), '30d': q(6684503, 30, 30), all: q(18262513, 106, 106)},
-                                      retail: {today: q(138240, 1, 1), '7d': q(861220, 7, 7), '30d': q(3214500, 30, 30), all: q(9842310, 106, 106)}};
-                  }
-                } catch (e) {}
-                return d;
-              };
-              push('periods-injected');
-            }
-            /* Demo mode has no lock, so the driver never clicks anything and
-               st.clicks stays 0. The wait stage that finds the tab bar and runs the
-               render assertion must start here instead of on the first click. */
+          /* Demo mode has no lock, so the driver never clicks anything and st.clicks
+             stays 0. Start the render-assert stage here rather than on a click. */
+          if (EXPMODE && !window.__djStage) {
+            window.__djStage = 1;
             st.stage = 'wait';
             st.lastRf = Date.now();
+            push('demo-ready');
           }
           if (!inputs.length && !window.__rtDone && st.clicks > 0) {
             window.__rtDone = 1;

@@ -106,7 +106,14 @@ function build(){
   months:[{m:today.slice(0,7),verifiedPaise:4120000,rows:3,items:[[0,2200000,0],[1,970000,1],[2,950000,2]]},
    {m:addD(today,-20).slice(0,7),verifiedPaise:5860000,rows:4,items:[[0,3400000,0],[0,860000,0],[1,720000,1],[2,880000,2]]}],
   undated:{paise:0,items:[]}};
+ function per(inr,cov,win){return{inr:inr,daysCovered:cov,daysInWindow:win,daysMissing:[]}}
  var main={businessData:false,note:'Demonstration data. All figures are sample values, not live business data.',
+  /* Periods: sample totals in the same shape the live feed returns (inr, daysCovered,
+     daysInWindow, daysMissing), so demo mode renders the periods block through the
+     app's own code path. Fictional figures sized to this dataset; retail today is the
+     sum of the two sample stores' bills. */
+  periods:{online:{today:per(158340,1,1),'7d':per(1042860,7,7),'30d':per(4218750,30,30),all:per(12643380,106,106)},
+           retail:{today:per(pt.sales+jt.sales,1,1),'7d':per(612450,7,7),'30d':per(2487300,30,30),all:per(7794640,106,106)}},
   snapshot:{ts:now,readAt:now,at:at,day:today,revenue:158340,revenuePrev:172110,items:47,orderCount:44,listings:214,
    ch:{Shopify:98200,Myntra:31100,Nykaa:18840,Ajio:10200},
    alerts:[{k:'Verification pending',v:3,tone:'pending_verification'},{k:'Packing due',v:5,tone:''}],
