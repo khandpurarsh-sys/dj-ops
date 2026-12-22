@@ -1163,26 +1163,39 @@ let overviewDay='today';
 const ydNumber=v=>v===null||v===undefined||!['number','string'].includes(typeof v)||(typeof v==='string'&&!v.trim())||!Number.isFinite(Number(v))?null:Number(v);
 const ydDate=d=>new Date(d+'T12:00:00+05:30').toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short',year:'numeric'});
 const ydSum=(a,k)=>Array.isArray(a)&&a.length&&a.every(x=>ydNumber(x[k])!==null)?a.reduce((s,x)=>s+ydNumber(x[k]),0):null;
+function closeState(source,day){
+ const valid=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00+05:30'));
+ const own=source&&(source.reportingDay||source.day||source.d),p=source&&source.closeProvenance;
+ const scoped=valid(day)&&own===day&&(!source.reportingDay||!source.day||source.reportingDay===source.day)&&(!p||!p.day||p.day===day);
+ const complete=!!(scoped&&(source.dayComplete===true||(p&&p.day===day&&p.dayComplete===true))&&source.partial!==true);
+ return {complete,label:complete?String(source.closeLabel||(p&&p.label)||'Final close'):''};
+}
+function retailSnapshotForDay(R,day){
+ if(!R||R.day!==day||R.verifiedToday===false||R.status==='not_read_today')return false;
+ const ms=Date.parse(R.readAt||'');if(!Number.isFinite(ms))return false;
+ const readDay=new Date(ms+19800000).toISOString().slice(0,10);
+ return readDay===day||(readDay>day&&closeState(R,day).complete);
+}
 function yesterdayRecord(retail,day=addD(IST(),-1)){
  const history=retail?data.retailHistory:data.history,found=(Array.isArray(history)?history:[]).filter(x=>x&&x.d===day),h=found.length===1?found[0]:null;
  const s=retail?data.retail:data.snapshot;
  const read=Date.parse(s&&s.readAt||''),readDay=Number.isFinite(read)?new Date(read+19800000).toISOString().slice(0,10):null;
- const snapshot=s&&s.day===day&&(!retail||readDay===day);
+ const snapshot=s&&s.day===day&&(!retail||retailSnapshotForDay(s,day));
  if(snapshot){
   const amount=retail?ydSum(s.stores,'sales'):ydNumber(s.revenue);
   const archived=h&&ydNumber(h.rev),conflict=amount!==null&&archived!==null&&amount!==archived;
-  return {day,amount,kind:'snapshot',time:retail?retailTime(s):s.at||s.readAt||'time unavailable',count:retail?ydSum(s.stores,'bills'):ydNumber(s.orderCount),units:retail?ydSum(s.stores,'units'):ydNumber(s.items),rows:retail?(s.stores||[]).map(x=>({name:x.name,amount:ydNumber(x.sales),count:ydNumber(x.bills),units:ydNumber(x.units)})):null,conflict,history:h};
+  return {day,amount,close:closeState(s,day),kind:'snapshot',time:retail?retailTime(s):s.at||s.readAt||'time unavailable',count:retail?ydSum(s.stores,'bills'):ydNumber(s.orderCount),units:retail?ydSum(s.stores,'units'):ydNumber(s.items),rows:retail?(s.stores||[]).map(x=>({name:x.name,amount:ydNumber(x.sales),count:ydNumber(x.bills),units:ydNumber(x.units)})):null,conflict,history:h};
  }
- if(h)return {day,amount:ydNumber(h.rev),kind:'history',time:null,count:ydNumber(retail?h.bills:h.orders),units:ydNumber(retail?h.units:h.items),rows:retail&&h.by?Object.entries(h.by).filter(([name])=>!['drj jaipur','drj jaipur pacific'].includes(String(name).toLowerCase())||day>='2026-10-11').map(([name,v])=>({name,amount:ydNumber(v.rev),count:ydNumber(v.bills),units:ydNumber(v.units)})):null,history:h,partial:h.partial===true};
+ if(h)return {day,amount:ydNumber(h.rev),close:closeState(h,day),kind:'history',time:null,count:ydNumber(retail?h.bills:h.orders),units:ydNumber(retail?h.units:h.items),rows:retail&&h.by?Object.entries(h.by).filter(([name])=>!['drj jaipur','drj jaipur pacific'].includes(String(name).toLowerCase())||day>='2026-10-11').map(([name,v])=>({name,amount:ydNumber(v.rev),count:ydNumber(v.bills),units:ydNumber(v.units)})):null,history:h,partial:h.partial===true};
  return {day,amount:null,kind:'missing',time:null,count:null,units:null,rows:null};
 }
 function yesterdayCard(retail){
  const r=yesterdayRecord(retail),channel=retail?'Retail':'Online',money=v=>v===null?'Unavailable':inr(v),count=v=>v===null?'Unknown':Number(v).toLocaleString('en-IN');
- let h='<article class="yd-card" id="yd-'+channel.toLowerCase()+'" data-yd-channel="'+channel.toLowerCase()+'"><div class="yd-card-label"><h2>'+channel+'</h2><span>'+(r.kind==='snapshot'?'Last reading':r.kind==='history'?'Dated history':'Not supplied')+'</span></div><button class="yd-amount yd-value-link" data-d="'+esc(ydRoute({retail,day:r.day}))+'" aria-label="Open '+channel+' revenue details">'+SV(money(r.amount))+'<small>View details ↗</small></button>';
+ let h='<article class="yd-card" id="yd-'+channel.toLowerCase()+'" data-yd-channel="'+channel.toLowerCase()+'"><div class="yd-card-label"><h2>'+channel+'</h2><span>'+(r.close&&r.close.complete?'Final close':r.kind==='snapshot'?'Last reading':r.kind==='history'?'Dated history':'Not supplied')+'</span></div><button class="yd-amount yd-value-link" data-d="'+esc(ydRoute({retail,day:r.day}))+'" aria-label="Open '+channel+' revenue details">'+SV(money(r.amount))+'<small>View details ↗</small></button>';
  if(r.kind==='missing')return h+'<p class="yd-caveat">No '+channel.toLowerCase()+' record is supplied for '+esc(ydDate(r.day))+'. This is unknown, not zero.</p></article>';
  h+='<div class="yd-metrics" data-d="'+esc(ydRoute({retail,day:r.day}))+'"><span><b>'+SV(count(r.count))+'</b><small>'+(retail?'bills':'orders')+'</small></span><span><b>'+SV(count(r.units))+'</b><small>'+(retail?'units':'items')+'</small></span></div>';
- if(r.kind==='snapshot')h+='<p class="yd-caveat">Snapshot only · not confirmed final</p><p class="yd-source">Read '+esc(String(r.time).replace(/^Read\s+/i,''))+'</p>';
- else h+='<p class="yd-caveat">'+(r.partial?'Partial dated record · coverage incomplete':'Dated history record · finality not supplied')+'</p>';
+ if(r.kind==='snapshot')h+='<p class="yd-caveat">'+(r.close&&r.close.complete?esc(/^final close/i.test(r.close.label)?r.close.label.replace(/^final close/i,'Final close'):'Final close · '+r.close.label):'Snapshot only · not confirmed final')+'</p><p class="yd-source">Read '+esc(String(r.time).replace(/^Read\s+/i,''))+'</p>';
+ else h+='<p class="yd-caveat">'+(r.close&&r.close.complete?esc(/^final close/i.test(r.close.label)?r.close.label.replace(/^final close/i,'Final close'):'Final close · '+r.close.label):r.partial?'Partial dated record · coverage incomplete':'Dated history record · finality not supplied')+'</p>';
  if(r.conflict)h+='<p class="yd-caveat">The dated history has a different amount. This view shows the source snapshot, without merging the two.</p>';
  if(retail){
   h+='<div class="yd-breakdown"><h3>By store</h3>';
