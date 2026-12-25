@@ -14,7 +14,7 @@ export async function setup(pass){
 export async function unlock(vault,pass){
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(vault.iv)},await pbkdf(pass,ub64(vault.salt)),ub64(vault.ct));
  return crypto.subtle.importKey('jwk',JSON.parse(dec.decode(pt)),{name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);}
-const DEFAULT_MAX_PLAINTEXT_BYTES=8*1024*1024;
+const DEFAULT_MAX_PLAINTEXT_BYTES=16*1024*1024;
 async function boundedBytes(stream,maxBytes){
  const reader=stream.getReader(),chunks=[];let total=0;
  try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;
