@@ -1,14 +1,14 @@
 {
  "version": 2,
- "generation": 2107,
+ "generation": 2108,
  "pair": {
-  "v1": 2107,
-  "archive": 2107
+  "v1": 2108,
+  "archive": 2108
  },
- "publishedAt": "2026-12-27T12:18:48.978Z",
+ "publishedAt": "2026-12-27T12:46:06.311Z",
  "online": {
   "readAt": "2026-12-27T17:18:30.000+05:30",
-  "ageMinutesAtPublish": 30,
+  "ageMinutesAtPublish": 58,
   "ageBasis": "minutes between readAt and publishedAt, frozen at publish; not a live age",
   "readThisCut": false,
   "carriedForward": true,
@@ -17,13 +17,13 @@
    "forceMinutes": 90,
    "assumesCadence": "cadence at :35 by Arsh's own schedule since 02:24 on 16 December: the hourly Unicommerce read is rate(60 minutes) phased at :35, not a clock wake pinned at :00, because the :00 pins were dropped twice tonight and a cadence fire arrived in six seconds where a pinned one took four minutes; a healthy hour plus the hop lands at 60 to 70 minutes"
   },
-  "carriedFrom": "tag474",
+  "carriedFrom": "tag475",
   "expected": false,
   "reason": "expected at every hour: Unicommerce is read hourly on a cadence phased at :35 through the night, so this age is a fault at 3am as much as at 3pm",
   "expectedFrozen": false,
   "expectedDerived": false,
   "expectedBasis": {
-   "judgedAt": "2026-12-27T17:48:47+05:30",
+   "judgedAt": "2026-12-27T18:16:03+05:30",
    "inTradingHours": true,
    "windowOpen": "10:25",
    "windowClose": "23:45",
@@ -34,8 +34,8 @@
   "carriedThisCut": true
  },
  "retail": {
-  "readAt": "2026-12-27T17:36:25.510+05:30",
-  "ageMinutesAtPublish": 12,
+  "readAt": "2026-12-27T18:04:57.265+05:30",
+  "ageMinutesAtPublish": 11,
   "ageBasis": "minutes between readAt and publishedAt, frozen at publish; not a live age",
   "readThisCut": true,
   "carriedForward": false,
@@ -50,7 +50,7 @@
   "expectedFrozen": false,
   "expectedDerived": false,
   "expectedBasis": {
-   "judgedAt": "2026-12-27T17:48:47+05:30",
+   "judgedAt": "2026-12-27T18:16:03+05:30",
    "inTradingHours": true,
    "windowOpen": "10:25",
    "windowClose": "23:45",
@@ -69,8 +69,8 @@
   "carriedThisCut": false
  },
  "stock": {
-  "readAt": "2026-12-27T17:37:15.129+05:30",
-  "ageMinutesAtPublish": 12,
+  "readAt": "2026-12-27T18:05:47.999+05:30",
+  "ageMinutesAtPublish": 10,
   "ageBasis": "minutes between readAt and publishedAt, frozen at publish; not a live age",
   "readThisCut": true,
   "carriedForward": false,
@@ -85,7 +85,7 @@
   "expectedFrozen": false,
   "expectedDerived": false,
   "expectedBasis": {
-   "judgedAt": "2026-12-27T17:48:47+05:30",
+   "judgedAt": "2026-12-27T18:16:03+05:30",
    "inTradingHours": true,
    "windowOpen": "10:25",
    "windowClose": "23:45",
@@ -1105,7 +1105,7 @@
    "path": "archiveRetention.why",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a569",
-   "lastWithdrawnRound": "a609",
+   "lastWithdrawnRound": "a610",
    "lastReasonKey": "r1",
    "reason": "archiveRetention states a figure this round did not capture."
   },
@@ -1260,7 +1260,7 @@
    "path": "closedDayMovement.cancelledBasis",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a535",
-   "lastWithdrawnRound": "a609",
+   "lastWithdrawnRound": "a610",
    "lastReasonKey": "r3",
    "reason": "closedDayMovement states a figure this round did not capture."
   },
@@ -1380,7 +1380,7 @@
    "path": "closedDayProvisional.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
+   "lastWithdrawnRound": "a610",
    "lastReasonKey": "r4",
    "reason": "closedDayProvisional states a figure this round did not capture."
   },
@@ -1402,7 +1402,7 @@
    "path": "closedDayRestatement.note",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a553",
-   "lastWithdrawnRound": "a609",
+   "lastWithdrawnRound": "a610",
    "lastReasonKey": "r5",
    "reason": "closedDayRestatement states a figure this round did not capture."
   },
@@ -1417,7 +1417,7 @@
    "path": "closedDayStatusStep.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
+   "lastWithdrawnRound": "a610",
    "lastReasonKey": "r6",
    "reason": "closedDayStatusStep states a figure this round did not capture."
   },
@@ -1432,7 +1432,7 @@
    "path": "closedDayStatusStep.unitsBasis.note",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a397",
-   "lastWithdrawnRound": "a609",
+   "lastWithdrawnRound": "a610",
    "lastReasonKey": "r6",
    "reason": "closedDayStatusStep states a figure this round did not capture."
   },
@@ -1458,19 +1458,27 @@
    "lastReasonKey": "r2"
   },
   {
+   "path": "closingProof.scopedTo",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r7",
+   "reason": "closingProof states a figure this round did not capture."
+  },
+  {
    "path": "correctionsNote",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a256",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r7",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r8",
    "reason": "correctionsNote states a figure this round did not capture."
   },
   {
    "path": "dayClose.perOrderDetail.derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a586",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
@@ -1484,24 +1492,24 @@
    "path": "dayClose.thisRound.derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "dayToDate.basis",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a609",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r9",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r10",
    "reason": "dayToDate states a figure this round did not capture."
   },
   {
    "path": "dayToDate.spillOrder.id",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a609",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r9",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r10",
    "reason": "dayToDate states a figure this round did not capture."
   },
   {
@@ -1529,8 +1537,8 @@
    "path": "historyGaps.retailCapture.alsoRead[].capture",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a376",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r10",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r11",
    "reason": "historyGaps states a figure this round did not capture."
   },
   {
@@ -1544,17 +1552,16 @@
    "path": "historyGaps.retailCapture.alsoRead[].dir",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a376",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r10",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r11",
    "reason": "historyGaps states a figure this round did not capture."
   },
   {
    "path": "historyGaps.retailCapture.capture",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a376",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r10",
-   "reason": "historyGaps states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "history[].readAt",
@@ -1623,8 +1630,8 @@
    "path": "movedThisCut.online.why",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a243",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r11",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r12",
    "reason": "movedThisCut states a figure this round did not capture."
   },
   {
@@ -1657,11 +1664,10 @@
   },
   {
    "path": "movedThisCut.retail.from.which",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a345",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r11",
-   "reason": "movedThisCut states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "movedThisCut.retail.why",
@@ -1723,8 +1729,8 @@
    "path": "pathDeclaration.previousPlain",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r12",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r13",
    "reason": "pathDeclaration states a figure this round did not capture."
   },
   {
@@ -1815,16 +1821,16 @@
    "path": "pendingGap.truncatedNote",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r13",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r14",
    "reason": "pendingGap states a figure this round did not capture."
   },
   {
    "path": "pendingQueue.note",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r14",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r15",
    "reason": "pendingQueue states a figure this round did not capture."
   },
   {
@@ -1838,64 +1844,64 @@
    "path": "pendingQueue.readAt",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "periods.derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "periods.online.30d.cardLine",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.online.30d.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.online.7d.cardLine",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.online.7d.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.online.all.cardLine",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.online.all.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
@@ -1909,48 +1915,48 @@
    "path": "periods.retail.30d.cardLine",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.retail.30d.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.retail.7d.cardLine",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.retail.7d.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.retail.all.cardLine",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
    "path": "periods.retail.all.statement",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r16",
    "reason": "periods states a figure this round did not capture."
   },
   {
@@ -1962,11 +1968,10 @@
   },
   {
    "path": "periods.retail.today.statement",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a386",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r15",
-   "reason": "periods states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "previousClosedDayCancelled.carriedFrom.generation",
@@ -2047,25 +2052,26 @@
   },
   {
    "path": "previousClosedDayOrders.rows[].uni",
-   "withdrawnThisRound": false,
+   "withdrawnThisRound": true,
    "firstWithdrawnRound": "a409",
-   "lastWithdrawnRound": "a569",
-   "lastReasonKey": "r2"
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r17",
+   "reason": "previousClosedDayOrders states a figure this round did not capture."
   },
   {
    "path": "previousClosedDayStatusStep.unitsBasis.note",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a397",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r16",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r18",
    "reason": "previousClosedDayStatusStep states a figure this round did not capture."
   },
   {
    "path": "reconciliation.baseline.round",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
@@ -2079,120 +2085,120 @@
    "path": "reconciliation.new_bills_since_a550[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a552[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a553[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a554[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a556[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a557[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a559[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a560[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a561[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a562[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a565[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a579[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a582[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a583[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "reconciliation.new_bills_since_a585[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a601",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
@@ -2206,39 +2212,40 @@
    "path": "reconciliation.verdict",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r17",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r19",
    "reason": "reconciliation states a figure this round did not capture."
   },
   {
    "path": "restoredThisCut.note",
-   "withdrawnThisRound": false,
+   "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a604",
-   "lastReasonKey": "r2"
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r20",
+   "reason": "restoredThisCut states a figure this round did not capture."
   },
   {
    "path": "restoredThisCut.paths[].derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a376",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "restoredThisCut.paths[].path",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r18",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r20",
    "reason": "restoredThisCut states a figure this round did not capture."
   },
   {
    "path": "restoredThisCut.paths[].reason",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a376",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r18",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r20",
    "reason": "restoredThisCut states a figure this round did not capture."
   },
   {
@@ -2257,18 +2264,17 @@
   },
   {
    "path": "retail.billRegisterReadBy",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a535",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r19",
-   "reason": "retail states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "retail.billSource.evidence.readAt",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a290",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
@@ -2280,11 +2286,10 @@
   },
   {
    "path": "retail.card.note",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a369",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r19",
-   "reason": "retail states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "retail.card.summaryWindow.from",
@@ -2374,16 +2379,16 @@
    "path": "retail.giveaway.linesCarriedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a566",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r19",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r21",
    "reason": "retail states a figure this round did not capture."
   },
   {
    "path": "retail.giveaway.linesCarriedNote",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a566",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r19",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r21",
    "reason": "retail states a figure this round did not capture."
   },
   {
@@ -2409,19 +2414,17 @@
   },
   {
    "path": "retail.gridClocks.scopedToRound.round",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a296",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r19",
-   "reason": "retail states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "retail.gridClocks.scopedToRound.roundNote",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a414",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r19",
-   "reason": "retail states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "retail.gridClocks.scopedToRound.values.bill_register_range",
@@ -2686,8 +2689,8 @@
    "path": "retail.zeroProof.derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a290",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
@@ -2703,6 +2706,14 @@
    "firstWithdrawnRound": "a521",
    "lastWithdrawnRound": "a572",
    "lastReasonKey": "r2"
+  },
+  {
+   "path": "retail.zeroValueLines.derivedFrom",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r21",
+   "reason": "retail states a figure this round did not capture."
   },
   {
    "path": "retailBackfill.first",
@@ -2754,11 +2765,28 @@
    "lastReasonKey": "r2"
   },
   {
+   "path": "retailDayRollover.closedDayFinal.basis",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r22",
+   "reason": "retailDayRollover states a figure this round did not capture."
+  },
+  {
+   "path": "retailDayRollover.closedDayFinal.billsNote",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r22",
+   "reason": "retailDayRollover states a figure this round did not capture."
+  },
+  {
    "path": "retailDayRollover.closedDayFinal.round",
-   "withdrawnThisRound": false,
+   "withdrawnThisRound": true,
    "firstWithdrawnRound": "a531",
-   "lastWithdrawnRound": "a572",
-   "lastReasonKey": "r2"
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r22",
+   "reason": "retailDayRollover states a figure this round did not capture."
   },
   {
    "path": "retailDayRollover.firstBill",
@@ -2846,11 +2874,10 @@
   },
   {
    "path": "retailTotalsBasis.statement",
-   "withdrawnThisRound": true,
+   "withdrawnThisRound": false,
    "firstWithdrawnRound": "a417",
    "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r20",
-   "reason": "retailTotalsBasis states a figure this round did not capture."
+   "lastReasonKey": "r2"
   },
   {
    "path": "retailTotalsBasis.zeroNetExchangeBills[]",
@@ -2919,16 +2946,16 @@
    "path": "routineBasis.held[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a552",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r21",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r23",
    "reason": "routineBasis states a figure this round did not capture."
   },
   {
    "path": "routineBasis.reason",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a386",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r21",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r23",
    "reason": "routineBasis states a figure this round did not capture."
   },
   {
@@ -3005,16 +3032,16 @@
    "path": "stockMovementPreviousRead.billsSincePreviousNote",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a401",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r22",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r24",
    "reason": "stockMovementPreviousRead states a figure this round did not capture."
   },
   {
    "path": "stockMovementPreviousRead.billsSincePrevious[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a398",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r22",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r24",
    "reason": "stockMovementPreviousRead states a figure this round did not capture."
   },
   {
@@ -3070,8 +3097,8 @@
    "path": "stockMovementThisRead.declaration.derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a412",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r23",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r25",
    "reason": "stockMovementThisRead states a figure this round did not capture."
   },
   {
@@ -3083,10 +3110,19 @@
   },
   {
    "path": "stockMovementThisRead.declaration.rows[].billLine",
-   "withdrawnThisRound": false,
+   "withdrawnThisRound": true,
    "firstWithdrawnRound": "a417",
-   "lastWithdrawnRound": "a521",
-   "lastReasonKey": "r2"
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r25",
+   "reason": "stockMovementThisRead states a figure this round did not capture."
+  },
+  {
+   "path": "stockMovementThisRead.declaration.rows[].pack",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r25",
+   "reason": "stockMovementThisRead states a figure this round did not capture."
   },
   {
    "path": "stockMovementThisRead.from.readAt",
@@ -3118,10 +3154,11 @@
   },
   {
    "path": "stockMovementThisRead.statement",
-   "withdrawnThisRound": false,
+   "withdrawnThisRound": true,
    "firstWithdrawnRound": "a381",
-   "lastWithdrawnRound": "a601",
-   "lastReasonKey": "r2"
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r25",
+   "reason": "stockMovementThisRead states a figure this round did not capture."
   },
   {
    "path": "stockMovementUnattributed.readAt",
@@ -3176,8 +3213,8 @@
    "path": "stockReceipts.carriedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r24",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r26",
    "reason": "stockReceipts states a figure this round did not capture."
   },
   {
@@ -3387,8 +3424,8 @@
    "path": "thinNotesSplit.reason",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a376",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r25",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r27",
    "reason": "thinNotesSplit states a figure this round did not capture."
   },
   {
@@ -3521,24 +3558,24 @@
    "path": "withdrawnThisCut.billsRestored.bills[]",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a391",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
    "path": "withdrawnThisCut.billsRestored.derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a391",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "withdrawnThisCut.billsRestored.reason",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a391",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
@@ -3559,48 +3596,80 @@
    "path": "withdrawnThisCut.dayChange[].derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
+  },
+  {
+   "path": "withdrawnThisCut.dayChange[].fromDay",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
+   "reason": "withdrawnThisCut states a figure this round did not capture."
+  },
+  {
+   "path": "withdrawnThisCut.dayChange[].reason",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
+   "reason": "withdrawnThisCut states a figure this round did not capture."
+  },
+  {
+   "path": "withdrawnThisCut.liftedNote",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
+   "reason": "withdrawnThisCut states a figure this round did not capture."
+  },
+  {
+   "path": "withdrawnThisCut.liftedThisCut[].path",
+   "withdrawnThisRound": true,
+   "firstWithdrawnRound": "a610",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
+   "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
    "path": "withdrawnThisCut.note",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
    "path": "withdrawnThisCut.paths[].by",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a574",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
    "path": "withdrawnThisCut.paths[].derivedFrom",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r8",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r9",
    "reason": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "withdrawnThisCut.paths[].path",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
    "path": "withdrawnThisCut.paths[].reason",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a369",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
@@ -3614,16 +3683,16 @@
    "path": "withdrawnThisCut.paths[].value",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a417",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r27",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r29",
    "reason": "the slot expects a num and this round captured none, so it is null here and the sentence it held is withdrawn"
   },
   {
    "path": "withdrawnThisCut.retention",
    "withdrawnThisRound": true,
    "firstWithdrawnRound": "a570",
-   "lastWithdrawnRound": "a609",
-   "lastReasonKey": "r26",
+   "lastWithdrawnRound": "a610",
+   "lastReasonKey": "r28",
    "reason": "withdrawnThisCut states a figure this round did not capture."
   },
   {
@@ -3662,7 +3731,7 @@
    "lastReasonKey": "r2"
   }
  ],
- "thinNotesCount": 354,
+ "thinNotesCount": 363,
  "thinNotesReasons": {
   "r1": "archiveRetention states a figure this round did not capture.",
   "r2": "",
@@ -3670,29 +3739,31 @@
   "r4": "closedDayProvisional states a figure this round did not capture.",
   "r5": "closedDayRestatement states a figure this round did not capture.",
   "r6": "closedDayStatusStep states a figure this round did not capture.",
-  "r7": "correctionsNote states a figure this round did not capture.",
-  "r8": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn",
-  "r9": "dayToDate states a figure this round did not capture.",
-  "r10": "historyGaps states a figure this round did not capture.",
-  "r11": "movedThisCut states a figure this round did not capture.",
-  "r12": "pathDeclaration states a figure this round did not capture.",
-  "r13": "pendingGap states a figure this round did not capture.",
-  "r14": "pendingQueue states a figure this round did not capture.",
-  "r15": "periods states a figure this round did not capture.",
-  "r16": "previousClosedDayStatusStep states a figure this round did not capture.",
-  "r17": "reconciliation states a figure this round did not capture.",
-  "r18": "restoredThisCut states a figure this round did not capture.",
-  "r19": "retail states a figure this round did not capture.",
-  "r20": "retailTotalsBasis states a figure this round did not capture.",
-  "r21": "routineBasis states a figure this round did not capture.",
-  "r22": "stockMovementPreviousRead states a figure this round did not capture.",
-  "r23": "stockMovementThisRead states a figure this round did not capture.",
-  "r24": "stockReceipts states a figure this round did not capture.",
-  "r25": "thinNotesSplit states a figure this round did not capture.",
-  "r26": "withdrawnThisCut states a figure this round did not capture.",
-  "r27": "the slot expects a num and this round captured none, so it is null here and the sentence it held is withdrawn"
+  "r7": "closingProof states a figure this round did not capture.",
+  "r8": "correctionsNote states a figure this round did not capture.",
+  "r9": "the slot expects a date and this round captured none, so it is null here and the sentence it held is withdrawn",
+  "r10": "dayToDate states a figure this round did not capture.",
+  "r11": "historyGaps states a figure this round did not capture.",
+  "r12": "movedThisCut states a figure this round did not capture.",
+  "r13": "pathDeclaration states a figure this round did not capture.",
+  "r14": "pendingGap states a figure this round did not capture.",
+  "r15": "pendingQueue states a figure this round did not capture.",
+  "r16": "periods states a figure this round did not capture.",
+  "r17": "previousClosedDayOrders states a figure this round did not capture.",
+  "r18": "previousClosedDayStatusStep states a figure this round did not capture.",
+  "r19": "reconciliation states a figure this round did not capture.",
+  "r20": "restoredThisCut states a figure this round did not capture.",
+  "r21": "retail states a figure this round did not capture.",
+  "r22": "retailDayRollover states a figure this round did not capture.",
+  "r23": "routineBasis states a figure this round did not capture.",
+  "r24": "stockMovementPreviousRead states a figure this round did not capture.",
+  "r25": "stockMovementThisRead states a figure this round did not capture.",
+  "r26": "stockReceipts states a figure this round did not capture.",
+  "r27": "thinNotesSplit states a figure this round did not capture.",
+  "r28": "withdrawnThisCut states a figure this round did not capture.",
+  "r29": "the slot expects a num and this round captured none, so it is null here and the sentence it held is withdrawn"
  },
- "thinNotesReasonsCount": 27,
+ "thinNotesReasonsCount": 29,
  "supersedes": [],
  "stockReasonCorrection": {
   "corrects": null,
@@ -3724,56 +3795,39 @@
  "stockMovementThisRead": {
   "readThisCut": true,
   "from": {
-   "units": 5321,
-   "itemRows": 1030,
-   "sale": 19904038,
-   "mrp": 39317806,
-   "readAt": "2026-12-27T17:04:07.852+05:30"
-  },
-  "to": {
    "units": 5278,
    "itemRows": 1027,
    "sale": 19773708,
    "mrp": 39055966,
    "readAt": "2026-12-27T17:37:15.129+05:30"
   },
-  "unitsDelta": -43,
-  "saleDelta": -130330,
-  "mrpDelta": -261840,
-  "rowsMoved": 41,
+  "to": {
+   "units": 5268,
+   "itemRows": 1027,
+   "sale": 19741908,
+   "mrp": 38993366,
+   "readAt": "2026-12-27T18:05:47.999+05:30"
+  },
+  "unitsDelta": -10,
+  "saleDelta": -31800,
+  "mrpDelta": -62600,
+  "rowsMoved": 10,
   "rowsUp": 0,
-  "rowsDown": 41,
+  "rowsDown": 10,
   "upUnits": 0,
-  "downUnits": -43,
+  "downUnits": -10,
   "newRows": [],
-  "rowsGone": [
-   {
-    "item": "MarquinaVegan",
-    "pack": "ONE",
-    "units": 2
-   },
-   {
-    "item": "OliveRegiment GREEN",
-    "pack": "S",
-    "units": 1
-   },
-   {
-    "item": "Raphael BLACK",
-    "pack": "S",
-    "units": 1
-   }
-  ],
+  "rowsGone": [],
   "billsSincePrevious": [
-   "R-1612",
-   "JPS-1190",
-   "JPS-1191",
-   "JPS-1192"
+   "R-1613",
+   "R-1614",
+   "JPS-1193"
   ],
   "carriedFrom": null,
-  "cause": "NOT DETERMINABLE FROM THE DATA: a goods receipt, stock returned from a store, or rows this report had been omitting all produce this shape, and nothing in the two captures distinguishes them",
-  "causeKnown": false,
-  "causeSource": "asked of Arsh by Main 19 Dec 13:18; the payload does not guess it",
-  "statement": "Stock moved from 5,321 units over 1030 item rows at 2026-12-27T17:04:07.852+05:30 to 5,278 units over 1027 item rows at 2026-12-27T17:37:15.129+05:30: -43 units, Rs -1,30,330 of sale value and Rs -2,61,840 of MRP. 41 item-size rows moved, 0 of them up and 41 down; 0 rows are new this read. 4 bill(s) were raised in the interval. The cause is not determinable from the data: goods received, stock returned from a store, or rows the report had been omitting all produce this shape, and the two captures do not distinguish them.",
+  "cause": "EXPLAINED BY THIS CUT: the 3 bill(s) raised in the interval sold 10 units and stock fell 10 - the sale takes the stock down by exactly what those bills sold",
+  "causeKnown": true,
+  "causeSource": "the two registers this cut read: the bill register names the bills and their quantities, the item-wise capture counts the fall",
+  "statement": "Stock moved from 5,278 units over 1027 item rows at 2026-12-27T17:37:15.129+05:30 to 5,268 units over 1027 item rows at 2026-12-27T18:05:47.999+05:30: -10 units, Rs -31,800 of sale value and Rs -62,600 of MRP. 10 item-size rows moved, 0 of them up and 10 down; 0 rows are new this read. 3 bill(s) were raised in the interval. EXPLAINED BY THIS CUT: the 3 bill(s) raised in the interval sold 10 units and stock fell 10 - the sale takes the stock down by exactly what those bills sold.",
   "exchange": [],
   "causeBasis": "the register carries BILL DATE (19/12/2026) and no time, so the receipt is placed in the interval by the two stock reads that bracket it and by the row-for-row match, not by a receipt clock",
   "receipt": {
@@ -3784,11 +3838,11 @@
    ],
    "rows": 15,
    "units": 17,
-   "billNote": "the receipt keys describe a receipt found in an earlier interval, not this one: this read moved -43 units across 41 named row(s), between the 17:04:07 and the 17:37:15 stock reads, and no bill, voucher or register line in this interval accounts for a movement"
+   "billNote": "the receipt keys describe a receipt found in an earlier interval, not this one: this read moved -10 units across 10 named row(s), between the 17:37:15 and the 18:05:47 stock reads, and no bill, voucher or register line in this interval accounts for a movement"
   },
   "receiptCoversNewRows": true,
   "unaccountedUnits": 1,
-  "receiptAppliesTo": "NOT THIS READ: the receipt keys above describe a receipt found in an earlier interval. This read moved -43 units across 41 named row(s), between the 17:04:07 and the 17:37:15 stock reads. The rise this block published earlier was declared in the read that measured it and is not restated here.",
+  "receiptAppliesTo": "NOT THIS READ: the receipt keys above describe a receipt found in an earlier interval. This read moved -10 units across 10 named row(s), between the 17:37:15 and the 18:05:47 stock reads. The rise this block published earlier was declared in the read that measured it and is not restated here.",
   "declaration": {
    "rows": [
     {
@@ -3924,6 +3978,28 @@
      "explained": "yes - an R-1609 line"
     },
     {
+     "item": "DJTIMPERIAL BLUE",
+     "pack": "XL",
+     "company": "DRESSJET",
+     "from": 8,
+     "to": 7,
+     "delta": -1,
+     "bill": "JPS-1193",
+     "billLine": "Rs 3,289.99",
+     "explained": "yes - an JPS-1193 line"
+    },
+    {
+     "item": "DJTPHANTOM BLACK",
+     "pack": "XL",
+     "company": "DRESSJET",
+     "from": 5,
+     "to": 4,
+     "delta": -1,
+     "bill": "R-1614",
+     "billLine": "Rs 2,889.99",
+     "explained": "yes - an R-1614 line"
+    },
+    {
      "item": "Eddington VEIGE",
      "pack": "S",
      "company": "DRESSJET",
@@ -3957,15 +4033,48 @@
      "explained": "yes - an JPS-1188 line"
     },
     {
+     "item": "HIGHCLERE BLACK",
+     "pack": "ONE",
+     "company": "DRESSJET",
+     "from": 15,
+     "to": 14,
+     "delta": -1,
+     "bill": "R-1614",
+     "billLine": "one unit, amount not rendered on its item line",
+     "explained": "yes - an R-1614 line"
+    },
+    {
      "item": "Hallbrook BROWN",
      "pack": "S",
      "company": "DRESSJET",
      "from": 3,
-     "to": 2,
+     "to": 1,
+     "delta": -2,
+     "bill": "none - no register line in the interval",
+     "billLine": "no line to name",
+     "explained": "no - the interval’s registers show no line for this item and pack at -2 unit(s)"
+    },
+    {
+     "item": "Harrington BLUE",
+     "pack": "XXL",
+     "company": "DRESSJET",
+     "from": 4,
+     "to": 3,
      "delta": -1,
-     "bill": "R-1612",
-     "billLine": "Rs 6,490.00",
-     "explained": "yes - an R-1612 line"
+     "bill": "JPS-1193",
+     "billLine": "Rs 2,980.00",
+     "explained": "yes - an JPS-1193 line"
+    },
+    {
+     "item": "Haverford BROWN",
+     "pack": "XL",
+     "company": "DRESSJET",
+     "from": 6,
+     "to": 5,
+     "delta": -1,
+     "bill": "R-1614",
+     "billLine": "Rs 2,980.01",
+     "explained": "yes - an R-1614 line"
     },
     {
      "item": "Houndstooth GREY",
@@ -4005,11 +4114,11 @@
      "pack": "ONE",
      "company": "DRESSJET",
      "from": 10,
-     "to": 9,
-     "delta": -1,
-     "bill": "JPS-1189",
-     "billLine": "one unit, amount not rendered on its item line",
-     "explained": "yes - an JPS-1189 line"
+     "to": 8,
+     "delta": -2,
+     "bill": "none - no register line in the interval",
+     "billLine": "no line to name",
+     "explained": "no - the interval’s registers show no line for this item and pack at -2 unit(s)"
     },
     {
      "item": "Lombard NAVY BLUE",
@@ -4044,6 +4153,17 @@
      "bill": "none - no register line in the interval",
      "billLine": "no line to name",
      "explained": "no - the interval’s registers show no line for this item and pack at -2 unit(s)"
+    },
+    {
+     "item": "MilanAdmiral BLUE",
+     "pack": "XL",
+     "company": "DRESSJET",
+     "from": 8,
+     "to": 7,
+     "delta": -1,
+     "bill": "JPS-1193",
+     "billLine": "Rs 3,290.00",
+     "explained": "yes - an JPS-1193 line"
     },
     {
      "item": "Montagne DARK BLUE",
@@ -4180,6 +4300,17 @@
      "explained": "yes - an JPS-1190 line"
     },
     {
+     "item": "Saddlerange CREAM",
+     "pack": "XL",
+     "company": "DRESSJET",
+     "from": 5,
+     "to": 4,
+     "delta": -1,
+     "bill": "JPS-1193",
+     "billLine": "Rs 3,190.01",
+     "explained": "yes - an JPS-1193 line"
+    },
+    {
      "item": "SevilleLinen BEIGE",
      "pack": "30",
      "company": "DRESSJET",
@@ -4235,6 +4366,17 @@
      "explained": "yes - an JPS-1191 line"
     },
     {
+     "item": "WestbridgeDenim BLUE",
+     "pack": "36",
+     "company": "DRESSJET",
+     "from": 6,
+     "to": 5,
+     "delta": -1,
+     "bill": "JPS-1193",
+     "billLine": "one unit, amount not rendered on its item line",
+     "explained": "yes - an JPS-1193 line"
+    },
+    {
      "item": "WexfordCavalier GREEN",
      "pack": "M",
      "company": "DRESSJET",
@@ -4246,20 +4388,20 @@
      "explained": "yes - an R-1611 line"
     }
    ],
-   "rowsCount": 41,
-   "unitsDelta": -43,
+   "rowsCount": 49,
+   "unitsDelta": -53,
    "roseRows": 0,
-   "fellRows": 41,
-   "readAt": "2026-12-27T17:37:15.129+05:30",
-   "derivedFrom": "/downloads/a607_stock_itemwise.csv and /downloads/a609_stock_itemwise.csv, row by row on company, item and pack",
+   "fellRows": 49,
+   "readAt": "2026-12-27T18:05:47.999+05:30",
+   "derivedFrom": "/downloads/a607_stock_itemwise.csv and /downloads/a610_stock_itemwise.csv, row by row on company, item and pack",
    "declaredThisCut": true,
    "causeStated": false,
-   "attributedThisCut": 39,
+   "attributedThisCut": 45,
    "attributionBasis": "every row names the register line that explains it: the line in this round’s item register on the same item and pack whose quantity is the opposite of the stock delta, with that line’s amount; a row no line explains says so in words",
-   "note": "the closing stock moved +43 units gross across 41 named item-size row(s): 0 rose and 41 fell, and the net is -43. Every row is listed with its item, size, both counts and the register line that explains it where one does; the rows no line explains say so, and no register line in this interval names a cause, so the cause is NOT stated in this round - the movement is declared, not explained",
-   "appliesTo": "this read’s own interval, between the 2026-12-27T17:04:07.852+05:30 and the 2026-12-27T17:37:15.129+05:30 stock reads",
+   "note": "the closing stock moved +53 units gross across 49 named item-size row(s): 0 rose and 49 fell, and the net is -53. Every row is listed with its item, size, both counts and the register line that explains it where one does; the rows no line explains say so, and no register line in this interval names a cause, so the cause is NOT stated in this round - the movement is declared, not explained",
+   "appliesTo": "this read’s own interval, between the 2026-12-27T17:37:15.129+05:30 and the 2026-12-27T18:05:47.999+05:30 stock reads",
    "retainedNotRestated": false,
-   "attributedFrom": "/downloads/a609_r179.csv",
+   "attributedFrom": "/downloads/a610_r179.csv",
    "rowsNote": "this cut's packet names no movement rows, so the list is empty rather than absent; the served plain carried the same empty list",
    "carriedForwardFrom": "the served plain of this round",
    "carriedForwardNote": "this re-cut packet names no movement rows, so the declaration block travels from the served plain of the same round unchanged: 3 field(s) restored"
@@ -4329,5 +4471,5 @@
   "billsSincePreviousNote": "carried unchanged from the previous plain: this list belongs to the 19 December interval the block describes, not to this round, and this round raised no bill so a rebuild empties it. The four bills R-1546, R-1547, R-1548, JPS-1077 are the only trace of them anywhere in the served plain, so the list is carried rather than emptied.",
   "carriedThisCut": false
  },
- "ownRound": "a609"
+ "ownRound": "a610"
 }
