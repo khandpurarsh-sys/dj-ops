@@ -1180,11 +1180,17 @@ function retailSnapshotForDay(R,day){
    the feed's open-day summary when its day matches, else the snapshot's previous-day figure
    for the day after. More than one row for a date is surfaced, never treated as nothing. */
 function ydHistRows(day){return (Array.isArray(data&&data.history)?data.history:[]).filter(x=>x&&x.d===day)}
+/* Pinned to the served shape of data.yestSummary (gen2215): day, orders, rows (the item
+   count), units/unitsLive, liveOrders, inr and revenue (same value), readAt, readThisCut,
+   final. A summary is the open day's figure when final is false. One guard only: no
+   summary, or a day that does not match, falls through to the next source. */
 function ydSummaryRow(day){
  const y=data&&data.yestSummary;
  if(!y||typeof y!=='object'||String(y.day||'')!==String(day))return null;
  const num=v=>ydNumber(v);
- return {d:day,rev:num(y.revenue!=null?y.revenue:y.rev),orders:num(y.orders!=null?y.orders:y.orderCount),items:num(y.items!=null?y.items:y.units),units:num(y.units!=null?y.units:y.items),open:y.open===true,fromSummary:true};
+ return {d:day,rev:num(y.inr!=null?y.inr:y.revenue),orders:num(y.orders),items:num(y.rows),
+  units:num(y.units!=null?y.units:y.unitsLive),liveOrders:num(y.liveOrders),
+  open:y.final===false,fromSummary:true,readAt:y.readAt||null,readThisCut:y.readThisCut===true};
 }
 function ydNewest(rows){return rows.slice().sort((a,b)=>(Date.parse(b.readAt||'')||0)-(Date.parse(a.readAt||'')||0))[0]||rows[rows.length-1]}
 function yesterdayRecord(retail,day=addD(IST(),-1)){
@@ -1199,7 +1205,7 @@ function yesterdayRecord(retail,day=addD(IST(),-1)){
   const archived=h&&ydNumber(h.rev),conflict=amount!==null&&archived!==null&&amount!==archived;
   return {day,amount,close:closeState(s,day),kind:'snapshot',time:retail?retailTime(s):s.at||s.readAt||'time unavailable',count:retail?ydSum(s.stores,'bills'):ydNumber(s.orderCount),units:retail?ydSum(s.stores,'units'):ydNumber(s.items),rows:retail?(s.stores||[]).map(x=>({name:x.name,amount:ydNumber(x.sales),count:ydNumber(x.bills),units:ydNumber(x.units)})):null,conflict,history:h};
  }
- if(h)return {day,amount:ydNumber(h.rev),close:closeState(h,day),kind:h.fromSummary?'summary':'history',open:h.open===true,dupRows:h.dupRows||dupRows,time:null,count:ydNumber(retail?h.bills:h.orders),units:ydNumber(retail?h.units:h.items),rows:retail&&h.by?Object.entries(h.by).filter(([name])=>!['drj jaipur','drj jaipur pacific'].includes(String(name).toLowerCase())||day>='2026-10-11').map(([name,v])=>({name,amount:ydNumber(v.rev),count:ydNumber(v.bills),units:ydNumber(v.units)})):null,history:h,partial:h.partial===true};
+ if(h)return {day,amount:ydNumber(h.rev),close:closeState(h,day),kind:h.fromSummary?'summary':'history',open:h.open===true,dupRows:h.dupRows||dupRows,readAt:h.readAt||null,readThisCut:h.readThisCut===true,time:null,count:ydNumber(retail?h.bills:h.orders),units:ydNumber(retail?h.units:h.items),rows:retail&&h.by?Object.entries(h.by).filter(([name])=>!['drj jaipur','drj jaipur pacific'].includes(String(name).toLowerCase())||day>='2026-10-11').map(([name,v])=>({name,amount:ydNumber(v.rev),count:ydNumber(v.bills),units:ydNumber(v.units)})):null,history:h,partial:h.partial===true};
  if(!retail&&s&&s.day===addD(day,1)){const prev=ydNumber(s.revenuePrev);
   if(prev!==null)return {day,amount:prev,kind:'prev',time:null,count:null,units:null,rows:null,dupRows};}
  return {day,amount:null,kind:'missing',time:null,count:null,units:null,rows:null};
@@ -1213,7 +1219,8 @@ function yesterdayCard(retail){
  else h+='<p class="yd-caveat">'+(r.close&&r.close.complete?esc(/^final close/i.test(r.close.label)?r.close.label.replace(/^final close/i,'Final close'):'Final close · '+r.close.label):r.partial?'Partial dated record · coverage incomplete':'Dated history record · finality not supplied')+'</p>';
  if(r.conflict)h+='<p class="yd-caveat">The dated history has a different amount. This view shows the source snapshot, without merging the two.</p>';
  if(r.dupRows)h+='<p class="yd-caveat">'+SV(esc(r.dupRows+' rows are supplied for this date; showing the newest.'))+'</p>';
- if(r.kind==='summary')h+='<p class="yd-caveat">Day so far · still moving, not a closed day.</p>';
+ if(r.kind==='summary'){h+='<p class="yd-caveat">'+(r.open?'Day so far · still moving, not a closed day.':'Day summary · marked final by the source.')+'</p>';
+  if(r.readAt)h+='<p class="yd-source">Read '+esc(stkFmt(r.readAt)||String(r.readAt))+(r.readThisCut?' · re-read in this generation':' · carried from an earlier read')+'</p>';}
  if(r.kind==='prev')h+='<p class="yd-caveat">From the snapshot\'s previous-day figure · not a dated record.</p>';
  if(retail){
   h+='<div class="yd-breakdown"><h3>By store</h3>';
