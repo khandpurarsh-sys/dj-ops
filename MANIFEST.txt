@@ -1,31 +1,30 @@
-gen2306 - a742, the 14.05 Logic read
+gen2307 - a743_r2, the 14.36 Logic read
 
 == CORRECTIONS ==
   none this round
 
 == SHAPE CHANGE ==
-the plaintext moves -2,006 bytes (-0.05%) against the served generation, smaller. removed: none
+the plaintext moves +4,368 bytes (+0.11%) against the served generation, larger. removed: none
 
 == BLOCK PROVENANCE: one line per derived block, the IST hour each block was built from. source=round means this round's captures, carried means a side this cut did not read. ==
 
 block=snapshot hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:03.927+05:30 source=carried round=tag545 field=snapshot.readAt thin=no
-block=retail hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=retail.readAt thin=no
+block=retail hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=retail.readAt thin=no
 block=sellers hour=2026-12-29T15:00:00+05:30 derivedFrom=2026-12-29T15:17:21.775+05:30 source=carried round=tag521 field=sellers.readAt thin=no
-block=stockTotals hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:06:16.072+05:30 source=round round=a742 field=stockTotals.readAt thin=no
-block=retailStockTotal hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:06:16.072+05:30 source=round round=a742 field=retailStockTotal.readAt thin=no
+block=stockTotals hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:37:05.737+05:30 source=round round=a743_r2 field=stockTotals.readAt thin=no
 block=pendingGap hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=pendingGap.readAt thin=no
 block=intraHour hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:03.927+05:30 source=carried round=tag545 field=intraHour.readAt thin=no
-block=noChangeRound hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=noChangeRound.derivedFrom thin=no
+block=noChangeRound hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=noChangeRound.derivedFrom thin=no
 block=onlineCarried hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:03.927+05:30 source=carried round=tag545 field=onlineCarried.readAt thin=no
 block=dayClose hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:45.592+05:30 source=carried round=tag545 field=dayClose.readAt thin=no
 block=dayToDate hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:03.927+05:30 source=carried round=tag545 field=dayToDate.readAt thin=no
-block=unchangedThisCut hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:06:16.072+05:30 source=round round=a742 field=unchangedThisCut.derivedFrom thin=no
+block=unchangedThisCut hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:37:05.737+05:30 source=round round=a743_r2 field=unchangedThisCut.derivedFrom thin=no
 block=dayNoteOrder hour=2026-12-26T12:00:00+05:30 derivedFrom=2026-12-26T12:19:29.220+05:30 source=carried round=tag450 field=dayNoteOrder.derivedFrom thin=no
 block=notReadDeclared hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=notReadDeclared.readAt thin=no
-block=billSource hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=billSource.readAt thin=no
-block=closedDay hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=closedDay.readAt thin=no
+block=billSource hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=billSource.readAt thin=no
+block=closedDay hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=closedDay.readAt thin=no
 block=closedDayProvisional hour=2026-12-27T21:00:00+05:30 derivedFrom=2026-12-27T21:22:16+05:30 source=carried round=tag479 field=closedDayProvisional.readAt thin=no
-block=retailDayRollover hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=retailDayRollover.derivedFrom thin=no
+block=retailDayRollover hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=retailDayRollover.derivedFrom thin=no
 block=pendingQueue hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=pendingQueue.readAt thin=no
 block=pendingDepartures hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=pendingDepartures.readAt thin=no
 block=retailTotalsBasis hour=2026-12-27T18:00:00+05:30 derivedFrom=2026-12-27T18:04:57.265+05:30 source=carried round=a610 field=retailTotalsBasis.readAt thin=no
@@ -37,12 +36,12 @@ block=overnightEvent hour=2026-12-27T21:00:00+05:30 derivedFrom=2026-12-27T21:22
 block=packetUnitsGate hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:03.927+05:30 source=carried round=tag545 field=packetUnitsGate.readAt thin=no
 block=yestSummary hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:22:45.592+05:30 source=carried round=tag545 field=yestSummary.readAt thin=no
 block=onlinePrevHour hour=2026-12-30T13:00:00+05:30 derivedFrom=2026-12-30T13:20:30.649+05:30 source=carried round=tag544 field=onlinePrevHour.readAt thin=no
-block=transferRegister hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:06:40.217+05:30 source=carried round=a742 field=transferRegister.readAt thin=no
+block=transferRegister hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:37:29.973+05:30 source=carried round=a743_r2 field=transferRegister.readAt thin=no
 block=pendingArrivalsByAge hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=pendingArrivalsByAge.readAt thin=no
 block=stockLedger hour=2026-12-29T16:00:00+05:30 derivedFrom=2026-12-29T16:39:09.189+05:30 source=carried round=a684 field=stockLedger.readAt thin=no
-block=purchaseRegister hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:07:09.626+05:30 source=carried round=a742 field=purchaseRegister.readAt thin=no
+block=purchaseRegister hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:37:59.430+05:30 source=carried round=a743_r2 field=purchaseRegister.readAt thin=no
 block=stockReversal hour=2026-12-29T18:00:00+05:30 derivedFrom=2026-12-29T18:34:41.780+05:30 source=carried round=a693 field=stockReversal.readAt thin=no
 block=queueAgeProfile hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=queueAgeProfile.readAt thin=no
 block=queueBacklogLine hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:23:23.033+05:30 source=carried round=tag545 field=queueBacklogLine.readAt thin=no
-block=dayOpen hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=dayOpen.readAt thin=no
-block=sourceSubstitutions hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:05:12.859+05:30 source=round round=a742 field=sourceSubstitutions.readAt thin=no
+block=dayOpen hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=dayOpen.readAt thin=no
+block=sourceSubstitutions hour=2026-12-30T14:00:00+05:30 derivedFrom=2026-12-30T14:36:07.724+05:30 source=round round=a743_r2 field=sourceSubstitutions.readAt thin=no
