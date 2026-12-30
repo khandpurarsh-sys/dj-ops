@@ -1,10 +1,10 @@
-gen2291 - a736, the 11.04 Logic read
+gen2292 - a736, the 11.04 Logic read
 
 == CORRECTIONS ==
   none this round
 
 == SHAPE CHANGE ==
-the plaintext moves +9,762 bytes (+0.24%) against the served generation, larger. removed: none; added: historyMirrorNote
+the plaintext moves +2,013 bytes (+0.05%) against the served generation, larger. removed: none; shrunk: appliedPatches shrank by 4,560 bytes
 
 == BLOCK PROVENANCE: one line per derived block, the IST hour each block was built from. source=round means this round's captures, carried means a side this cut did not read. ==
 
