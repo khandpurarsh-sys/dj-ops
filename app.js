@@ -1352,7 +1352,8 @@ function closeState(source,day){
  const own=source&&(source.reportingDay||source.day||source.d),p=source&&source.closeProvenance;
  const scoped=valid(day)&&own===day&&(!source.reportingDay||!source.day||source.reportingDay===source.day)&&(!p||!p.day||p.day===day);
  const complete=!!(scoped&&(source.dayComplete===true||(p&&p.day===day&&p.dayComplete===true))&&source.partial!==true);
- return {complete,label:complete?String(source.closeLabel||(p&&p.label)||'Final close'):''};
+ const ds=String((source&&(source.dayState||(p&&p.dayState)))||'');
+ return {complete,dayState:ds,label:complete?String(source.closeLabel||(p&&p.label)||'Final close'):''};
 }
 function retailSnapshotForDay(R,day){
  if(!R||R.day!==day||R.verifiedToday===false||R.status==='not_read_today')return false;
@@ -1370,7 +1371,8 @@ function priorDayContext(){
  const online=validDay(oDay)&&rollStale(s),retail=validDay(rDay)&&retailSnapshotForDay(R,rDay)&&!retailReady(R);
  if(!online&&!retail)return '';
  const money=v=>v===null?'Amount unavailable':inr(v),oClose=closeState(s,oDay),rClose=closeState(R,rDay);
- const status=(c)=>c.complete?esc(/^final close/i.test(c.label)?c.label.replace(/^final close/i,'Final close'):'Final close · '+c.label):'Last snapshot only · not confirmed final';
+function dayWord(r){try{if(!r)return '';if(r.dayState==='provisional')return 'Provisional';}catch(e){}return ''}
+ const status=(c)=>dayWord(c)||(c.complete?esc(/^final close/i.test(c.label)?c.label.replace(/^final close/i,'Final close'):'Final close · '+c.label):'Last snapshot only · not confirmed final');
  const allFinal=(!online||oClose.complete)&&(!retail||rClose.complete);
  let h='<section class="prior-day-context" aria-label="Last available day"><div class="prior-day-title"><span>LAST AVAILABLE DAY</span><h2>While today catches up.</h2></div><p class="note prior-day-warning">Older source readings, not today\'s sales. '+(allFinal?'Final close status is shown separately for each source.':'Finality is shown separately for each source; snapshots without close provenance are not confirmed final.')+'</p>';
  if(online)h+='<article class="prior-day-channel"><div class="prior-day-heading"><span>Online</span><span>'+esc(dateLabel(oDay))+'</span></div><b class="prior-day-value">'+SV(money(num(s.revenue)))+'</b><p class="note">Source read: '+esc(s.at||s.asOf||'time unavailable')+'</p><p class="note prior-day-status">'+status(oClose)+'</p></article>';
@@ -1408,7 +1410,7 @@ function yesterdayCard(retail){
  let h='<article class="yd-card" id="yd-'+channel.toLowerCase()+'" data-yd-channel="'+channel.toLowerCase()+'"><div class="yd-card-label"><h2>'+channel+'</h2><span>'+(r.close&&r.close.complete?'Final close':r.kind==='snapshot'?'Last reading':r.kind==='history'?'Dated history':'Not supplied')+'</span></div><button class="yd-amount yd-value-link" data-d="'+esc(ydRoute({retail,day:r.day}))+'" aria-label="Open '+channel+' revenue details">'+SV(money(r.amount))+'<small>View details ↗</small></button>';
  if(r.kind==='missing')return h+'<p class="yd-caveat">No '+channel.toLowerCase()+' record is supplied for '+esc(ydDate(r.day))+'. This is unknown, not zero.</p></article>';
  h+='<div class="yd-metrics" data-d="'+esc(ydRoute({retail,day:r.day}))+'"><span><b>'+SV(count(r.count))+'</b><small>'+(retail?'bills':'orders')+'</small></span><span><b>'+SV(count(r.units))+'</b><small>'+(retail?'units':'items')+'</small></span></div>';
- if(r.kind==='snapshot')h+='<p class="yd-caveat">'+(r.close&&r.close.complete?esc(/^final close/i.test(r.close.label)?r.close.label.replace(/^final close/i,'Final close'):'Final close · '+r.close.label):'Snapshot only · not confirmed final')+'</p><p class="yd-source">Read '+esc(String(r.time).replace(/^Read\s+/i,''))+'</p>';
+ if(r.kind==='snapshot')h+='<p class="yd-caveat">'+(dayWord(r)||(r.close&&r.close.complete?esc(/^final close/i.test(r.close.label)?r.close.label.replace(/^final close/i,'Final close'):'Final close · '+r.close.label):'Snapshot only · not confirmed final'))+'</p><p class="yd-source">Read '+esc(String(r.time).replace(/^Read\s+/i,''))+'</p>';
  else h+='<p class="yd-caveat">'+(r.close&&r.close.complete?esc(/^final close/i.test(r.close.label)?r.close.label.replace(/^final close/i,'Final close'):'Final close · '+r.close.label):r.partial?'Partial dated record · coverage incomplete':'Dated history record · finality not supplied')+'</p>';
  if(!retail&&r.history&&r.history.closeCaveat)h+='<p class="yd-caveat">'+esc(r.history.closeCaveat)+'</p>';
  if(r.conflict)h+='<p class="yd-caveat">The dated history has a different amount. This view shows the source snapshot, without merging the two.</p>';
