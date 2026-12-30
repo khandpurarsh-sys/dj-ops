@@ -1,10 +1,10 @@
-gen2289 - a736, the 11.04 Logic read
+gen2290 - a736, the 11.04 Logic read
 
 == CORRECTIONS ==
   none this round
 
 == SHAPE CHANGE ==
-the plaintext moves +97,375 bytes (+2.41%) against the served generation, larger. removed: none; added: appliedPatches
+the plaintext moves -59,819 bytes (-1.45%) against the served generation, smaller. removed: none; shrunk: cutScope shrank by 12,659 bytes, alreadyCorrected shrank by 12,003 bytes, withdrawnThisCut shrank by 11,772 bytes, retail shrank by 5,378 bytes, sourceSubstitutions shrank by 3,519 bytes, unchangedThisCut shrank by 1,531 bytes
 
 == BLOCK PROVENANCE: one line per derived block, the IST hour each block was built from. source=round means this round's captures, carried means a side this cut did not read. ==
 
