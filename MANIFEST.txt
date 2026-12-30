@@ -1,4 +1,4 @@
-gen2335 - a759, the 22.39 Logic read
+gen2336 - a759, the 22.39 Logic read
 
 == CORRECTIONS ==
   none this round
