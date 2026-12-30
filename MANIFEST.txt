@@ -1,10 +1,10 @@
-gen2298 - a738, the 12.07 Logic read
+gen2299 - a738, the 12.07 Logic read
 
 == CORRECTIONS ==
   none this round
 
 == SHAPE CHANGE ==
-the plaintext moves +4,383 bytes (+0.11%) against the served generation, larger. removed: none
+the plaintext moves -435 bytes (-0.01%) against the served generation, smaller. removed: none; added: gatesSkipped, gatesSkippedBasis
 
 == BLOCK PROVENANCE: one line per derived block, the IST hour each block was built from. source=round means this round's captures, carried means a side this cut did not read. ==
 
