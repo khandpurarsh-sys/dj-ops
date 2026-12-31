@@ -1,6 +1,6 @@
 import {PROPOSED_POLICY,createV2Loader,indexedStore} from './feed-v2-loader.mjs?archive=2';
 import {setup,unlock,decryptPayload,kid,unlockJwk,importPriv,wrapWith,unwrapWith,rand,b64,ub64} from './crypto.js?v=4';
-const WEB_BUILD_ID='20261231-v23-no-stale-fallback';
+const WEB_BUILD_ID='20261231-v25-calm-cannotfetch';
 /* Main, 31 Dec 19:09: a feed that publishes every few minutes must never be rendered from a fallback older than this.
    The legacy static feed.json was last written 1 Nov and the page showed it as if current when the v2 path failed. */
 const FEED_MAX_AGE_MS=60*60*1000;
@@ -1696,7 +1696,19 @@ function loadStateMount(){
  const title=document.createElement('strong');title.textContent=offline?'Stale - offline, showing last saved figures':updating?'Updating - showing last saved figures':failed?'Stale - update failed, showing last saved figures':'Saved figures - source ages below';el.append(title);
  const stamp=v=>{const t=Date.parse(v||'');return Number.isFinite(t)?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true})+' IST':'time unavailable'};
  const clocks=document.createElement('div');clocks.style.fontSize='12px';const age=v=>{const n=Math.floor((Date.now()-Date.parse(v||''))/60000);return Number.isFinite(n)&&n>=0?' ('+(n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m')+' old)':''};clocks.textContent='Online source: '+stamp(data.snapshot&&data.snapshot.readAt)+age(data.snapshot&&data.snapshot.readAt)+' · Retail source: '+stamp(data.retail&&data.retail.readAt)+age(data.retail&&data.retail.readAt);el.append(clocks);
- const note=document.createElement('div');note.style.fontSize='12px';note.textContent=updating?'These are not a new reading. Waiting for the latest feed.':offline?'Reconnect, then tap Refresh.':failed?status:'Encrypted feed via '+(feedTransport||'last saved data')+'. Feed delivery does not change source read times.';el.append(note);header.insertAdjacentElement('afterend',el);
+ const noteText=updating?'These are not a new reading. Waiting for the latest feed.':offline?'Reconnect, then tap Refresh.':failed?status:'Encrypted feed via '+(feedTransport||'last saved data')+'. Feed delivery does not change source read times.';
+ /* Main, 31 Dec 19:19: when there are no figures on screen, the failure must be the calmest thing in the app, not 12px
+    fine print under a header. No data + a failed read renders as a card with a plain headline, the status sentence that
+    names the last good read, and a Refresh button - never empty tiles, never zeros, never stale numbers. */
+ if(!data&&failed){
+  const card=document.createElement('section');card.className='glass';card.style.cssText='margin:10px 0 14px;padding:16px 16px 14px;text-align:left';
+  const h=document.createElement('div');h.textContent=updating?'Getting the latest figures':'Cannot reach the feed right now';h.style.cssText='font-size:17px;font-weight:600;margin:0 0 6px';
+  const p1=document.createElement('p');p1.textContent=noteText;p1.style.cssText='font-size:13px;line-height:1.45;margin:0 0 12px;opacity:.85';
+  const p2=document.createElement('p');p2.textContent='Nothing is shown rather than figures from an earlier read. Everything returns as soon as one read succeeds.';p2.style.cssText='font-size:12px;line-height:1.4;margin:0 0 12px;opacity:.6';
+  const b=document.createElement('button');b.className='refresh';b.textContent=updating?'Checking...':'Refresh now';b.style.marginLeft='0';b.disabled=!!updating;b.onclick=()=>loadData(true);
+  card.append(h,p1,p2,b);el.append(card);header.insertAdjacentElement('afterend',el);return;
+ }
+ const note=document.createElement('div');note.style.fontSize='12px';note.textContent=noteText;el.append(note);header.insertAdjacentElement('afterend',el);
 }
 /* Keep the overview controls and figure tiles ahead of delivery/status notes. */
 function overviewOrderMount(){
@@ -1755,7 +1767,21 @@ function periodsBlock(){
  const side=obj=>['today','7d','30d','all'].map(k=>row(k,obj[k])).join('');
  return `<h2>Periods \u00b7 each figure with the days it covers</h2><section class="glass list"><div class="line" style="border:0"><span><small>Online</small></span><b></b></div>${side(P.online)}<div class="line" style="border:0"><span><small>Retail</small></span><b></b></div>${side(P.retail)}</section>`;
 }
-function renderNowCore(){if(!KINGSLEY&&tab==='ask')tab='today';document.body.classList.toggle('min-home',!!(data&&minOn()&&tab==='today'&&!detail));if(document.body.classList.contains('min-home'))return minimalNow();document.body.classList.toggle('sty-home',!!(data&&styKind()&&tab==='today'&&!detail));if(document.body.classList.contains('sty-home'))return styHome();if(styKind())styApply();if(!data){root.innerHTML=shell(`<header>${logo}<div><h1>Dressjet Ops</h1><p>${esc(status)}</p></div><button class="refresh" id="rf">Refresh</button></header>`);$('#rf').onclick=manualRefresh;return;}
+function renderNowCore(){if(!KINGSLEY&&tab==='ask')tab='today';document.body.classList.toggle('min-home',!!(data&&minOn()&&tab==='today'&&!detail));if(document.body.classList.contains('min-home'))return minimalNow();document.body.classList.toggle('sty-home',!!(data&&styKind()&&tab==='today'&&!detail));if(document.body.classList.contains('sty-home'))return styHome();if(styKind())styApply();if(!data){
+  /* Main, 31 Dec 19:19: with no figures on screen the failure is the whole page, so it reads as a calm card - a plain
+     headline, the status sentence that names the last good read, one line saying nothing older is being shown, and a
+     Refresh. Never empty tiles, never zeros, never numbers from an earlier read. */
+  const st=status||'';
+  const bad=/Cannot fetch|Feed check failed|Could not|No data yet|failed/i.test(st);
+  const head=bad?'Cannot reach the feed right now':'Getting the latest figures';
+  const sub=bad?'Nothing is shown rather than figures from an earlier read. Everything returns as soon as one read succeeds.':'';
+  root.innerHTML=shell(`<header>${logo}<div><h1>Dressjet Ops</h1></div><button class="refresh" id="rf">Refresh</button></header>`
+    +`<section class="glass" style="margin:12px 0;padding:16px 16px 14px;text-align:left">`
+    +`<div style="font-size:17px;font-weight:600;margin:0 0 6px">${esc(head)}</div>`
+    +`<p style="font-size:13px;line-height:1.45;margin:0 0 10px;opacity:.85">${esc(st)}</p>`
+    +(sub?`<p style="font-size:12px;line-height:1.4;margin:0 0 12px;opacity:.6">${esc(sub)}</p>`:'')
+    +`<button class="refresh" id="rf2" style="margin-left:0">Refresh now</button></section>`);
+  $('#rf').onclick=manualRefresh;const _b2=$('#rf2');if(_b2)_b2.onclick=manualRefresh;return;}
  const s=data.snapshot,orders=data.orders,live=orders.filter(o=>o.status!=='Cancelled');const pend=A(data.pending)||[];const OI=ordInfo(s);
  if(tab==='exp'&&!(data&&data.expenses))tab='today';
  let h=`<header>${detail?'<button class="refresh" id="bk">‹ Back</button>':logo}<div><h1${detail&&detailTitle().length>14?' class="hl"':''}>${detail?detailTitle():({today:'Today',orders:'Orders',best:'Top sellers',stock:'Low stock',retail:'Retail',exp:'Expenses',ask:'Kingsley'})[tab]}${!detail&&tab==='today'?'<span class="dt">'+new Date(IST()+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+'</span>':''}</h1><p>Dressjet${tab==='best'&&!detail?' · '+(tsChannel==='combined'?'Online + Retail':tsChannel==='retail'?'Retail':'Online')+' sellers':(s.at||s.asOf)?((tab==='retail'||/^(rt|rb):/.test(detail||''))&&data.retail?' · Retail data: '+esc(retailTime(data.retail)):' · Online data: '+esc(s.at||s.asOf)):''}${status?' · '+esc(status):''}</p></div><button class="refresh" id="rf">Refresh</button></header>${detail||tab==='best'?'':tab==='retail'?retailFreshBanner():tab==='stock'?stockSourceBanner():freshBanner(s)}<main>${!detail&&tab==='today'?recoveryView():''}`;
