@@ -1,4 +1,4 @@
-gen2395 - a798, the 18.03 Logic read
+gen2396 - a798, the 18.03 Logic read
 
 == CORRECTIONS ==
   none this round
