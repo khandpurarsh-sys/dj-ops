@@ -1,6 +1,9 @@
 import {PROPOSED_POLICY,createV2Loader,indexedStore} from './feed-v2-loader.mjs?archive=2';
 import {setup,unlock,decryptPayload,kid,unlockJwk,importPriv,wrapWith,unwrapWith,rand,b64,ub64} from './crypto.js?v=4';
-const WEB_BUILD_ID='20261226-v22-yesterday-summary-same-day';
+const WEB_BUILD_ID='20261231-v23-no-stale-fallback';
+/* Main, 31 Dec 19:09: a feed that publishes every few minutes must never be rendered from a fallback older than this.
+   The legacy static feed.json was last written 1 Nov and the page showed it as if current when the v2 path failed. */
+const FEED_MAX_AGE_MS=60*60*1000;
 const $=s=>document.querySelector(s),root=$('#root');
 const inr=n=>{if(n===null||n===undefined||n===''||typeof n==='boolean'||(typeof n==='string'&&!n.trim()))return '—';const v=Number(n);return isFinite(v)?(v<0?'-':'')+'₹'+Math.round(Math.abs(v)).toLocaleString('en-IN'):'—'};
 const A=x=>Array.isArray(x)&&x.length?x:null;const pct=(a,b)=>b?Math.round((a-b)/b*100):null;const arrow=p=>p===null?'':p===0?'0%':(p>0?'▲ ':'▼ ')+Math.abs(p)+'%';const ageTxt=h=>h<24?Math.round(h)+'h':Math.floor(h/24)+'d '+Math.round(h%24)+'h';const pendAgeH=o=>{const m=String((o&&(o.createdAt||o.uniwareCreatedAt))||'').match(/^(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+(\d{4}),?\s+(\d{1,2}):(\d{2})/);if(!m)return null;const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};const mo=MON[m[2][0].toUpperCase()+m[2].slice(1).toLowerCase()];if(mo==null)return null;const t=Date.parse(m[3]+'-'+String(mo+1).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0')+'T'+String(m[4]).padStart(2,'0')+':'+m[5]+':00+05:30');return isNaN(t)?null:Math.max(0,(Date.now()-t)/3600000)};const none=m=>`<div class="glass empty">${m}</div>`;const dayTxt=d=>{try{return new Date(d+'T12:00:00+05:30').toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short'})}catch(e){return d}};const lastDayOf=arr=>{const ds=(arr||[]).map(z=>z&&z.d).filter(Boolean).sort();return ds.length?ds[ds.length-1]:null};
@@ -66,6 +69,12 @@ const feedCache={};
 let v2Loader=null,v2Result=null;
 function getV2Loader(){if(!v2Loader)v2Loader=createV2Loader({policy:PROPOSED_POLICY,store:indexedStore(window.indexedDB),location:window.location.href,
  decrypt:(e,maxPlaintextBytes)=>decryptPayload(e,priv,myKid,{maxPlaintextBytes})});return v2Loader;}
+/* The payload a saved snapshot came from carries its own read clocks; the newest of them is the last good read. */
+function lastGoodReadMs(saved){
+  try{const o=saved&&JSON.parse(saved);const d=o&&(o.snapshot||o);const c=[d&&d.readAt,d&&d.asOf,d&&d.at,o&&o.publishedAt].map(x=>Date.parse(x||'')).filter(Number.isFinite);return c.length?Math.max(...c):null}catch(e){return null}
+}
+function goodReadLabel(ms){return ms?new Date(ms).toLocaleString():'unknown'}
+function ageLabel(ms){if(!ms)return 'age unknown';const m=Math.round((Date.now()-ms)/60000);return m<=0?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
 async function v2BlocksLegacy(){return PROPOSED_POLICY.cutover||await getV2Loader().blocksLegacy()}
 let acceptedStaticMemory=null,feedBatchMemory=null,apiFallbackAfter=0;
 function feedSave(k,v){try{LS.setItem(k,v);return true}catch{return false}}
@@ -95,6 +104,9 @@ async function staticFeedRead(force=false){
   const r=await fetch('feed.json',{cache:'no-store'});if(!r.ok)throw Error('Static feed HTTP '+r.status);
   const j=await r.json(),repo=(window.DJ_CONFIG||{}).repo;
   if(j.version!==1||j.repo!==repo||!j.rows||!j.rows['1']||!j.rows['3'])throw Error('Static feed format invalid');
+  const _staticAt=Date.parse(j.publishedAt||'');
+  if(!Number.isFinite(_staticAt))throw Error('Static feed carries no publish time');
+  if(Date.now()-_staticAt>FEED_MAX_AGE_MS)throw Error('Static feed is '+Math.round((Date.now()-_staticAt)/60000)+' minutes old (published '+new Date(_staticAt).toLocaleString()+'), older than the '+Math.round(FEED_MAX_AGE_MS/60000)+'-minute limit - not shown');
   const stored=readFeedBatch(repo),previous=acceptedStatic(repo);
   for(const [n,row] of Object.entries(j.rows)){
    if(!['1','2','3','87','88'].includes(n)||typeof row.body!=='string'||!Number.isSafeInteger(row.commentId)||!/^[a-f0-9]{64}$/.test(row.sha256))throw Error('Static feed row invalid');
@@ -197,7 +209,7 @@ async function loadStock(){const repo=(window.DJ_CONFIG||{}).repo;let b=null;sto
  if(!b)return;try{stk=await decryptPayload(JSON.parse(b),priv,myKid);applyStk();render();}catch(e){stockStatus='Stock supplement unavailable: '+e.message+'. Main figures retain their source times.';render();}}
 async function load(opts={}){if(loadBusy)return;const now=Date.now();if(opts.force!==true&&now-(window.__lastFeedAttempt||0)<60000)return;loadBusy=true;window.__lastFeedAttempt=now;window.__lastLoad=now;try{await loadData(opts.force===true);await loadStock();await loadExp();}finally{loadBusy=false;}}
 function manualRefresh(){return load({force:true})}
-async function loadData(force=false){try{status='Updating...';render();let b;try{await prepareFeed();b=await fetchLatest(force);status=v2Result?.status||(window.__slim?'Limited view: full history not loaded':'');window.__feedStale=!!(v2Result&&v2Result.stale)||/Feed check failed|Showing last saved|Could not/.test(status||'');}catch(e){window.__feedStale=true;b=await v2BlocksLegacy()?null:LS.getItem('dj_last');const seen=data?' On screen: retail as of '+retailTime(data.retail)+', online as of '+((data.snapshot&&(data.snapshot.readAt||data.snapshot.asOf||data.snapshot.at))||'unknown time')+'.':'';status=b?'Feed check failed: '+e.message+'. Showing last saved data'+seen+(LS.getItem('dj_slim')==='1'?' (limited view)':''):data?'Feed check failed: '+e.message+'. Showing last saved data with original source times'+seen:'No data yet: '+e.message;if(data||!b){render();return;}}
+async function loadData(force=false){try{status='Updating...';render();let b;try{await prepareFeed();b=await fetchLatest(force);status=v2Result?.status||(window.__slim?'Limited view: full history not loaded':'');window.__feedStale=!!(v2Result&&v2Result.stale)||/Feed check failed|Showing last saved|Could not/.test(status||'');}catch(e){window.__feedStale=true;const _saved=LS.getItem('dj_last'),_okAt=lastGoodReadMs(_saved),_fresh=_okAt&&Date.now()-_okAt<=FEED_MAX_AGE_MS;b=(await v2BlocksLegacy())?null:(_fresh?_saved:null);window.__lastGoodAt=_okAt||null;const seen=data?' On screen: retail as of '+retailTime(data.retail)+', online as of '+((data.snapshot&&(data.snapshot.readAt||data.snapshot.asOf||data.snapshot.at))||'unknown time')+'.':'';status=b?'Feed check failed: '+e.message+'. Showing the last good read from '+goodReadLabel(window.__lastGoodAt)+' ('+ageLabel(window.__lastGoodAt)+')'+seen+(LS.getItem('dj_slim')==='1'?' (limited view)':''):data?'Feed check failed: '+e.message+'. The screen still shows the last good read from '+goodReadLabel(window.__lastGoodAt)+' ('+ageLabel(window.__lastGoodAt)+'); figures on it are that old'+seen:'Cannot fetch the feed: '+e.message+'. Last good read: '+(window.__lastGoodAt?goodReadLabel(window.__lastGoodAt)+' ('+ageLabel(window.__lastGoodAt)+')':'never on this device')+'. Figures are unavailable until a read succeeds.';if(data||!b){render();return;}}
  const dd=v2Result?v2Result.data:await decryptPayload(JSON.parse(b),priv,myKid);if(!dd||!dd.snapshot)throw new Error('unexpected payload');feedSave('dj_last',b);feedSave('dj_slim',window.__slim?'1':'0');acceptFeed();data=dd;normBills();if(Array.isArray(data.orders)&&data.orders.some(o=>o&&ordMs(o)!=null)){data.orders=data.orders.map((o,i)=>[o,i]).sort((x,y)=>(ordMs(y[0])==null?-Infinity:ordMs(y[0]))-(ordMs(x[0])==null?-Infinity:ordMs(x[0]))||x[1]-y[1]).map(x=>x[0])}applyStk();}catch(e){status='Could not read update: '+e.message;}render();}
 
 function detailTitle(){const i=detail.indexOf(':'),t=detail.slice(0,i),k=detail.slice(i+1);return t==='bills'?'Retail bills':t==='dc'?k.split('|')[1]+' · '+new Date(k.split('|')[0]+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):t==='o'?'Order '+k:t==='c'?k:t==='s'?k:t==='r'?(rollStale(data&&data.snapshot)?'Revenue · last read':'Revenue today'):t==='rb'?'Bill '+k.split('||')[1]:t==='set'?'Settings':t==='db'?'Bill '+k.split('|')[2]:t==='dy'?(k.split('|')[0]==='r'?'Retail · ':'Online · ')+new Date(k.split('|')[1]+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}):k;}
