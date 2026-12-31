@@ -1412,9 +1412,9 @@ function yesterdayRecord(retail,day=addD(IST(),-1)){
  if(snapshot){
   const amount=retail?ydSum(s.stores,'sales'):ydNumber(s.revenue);
   const archived=h&&ydNumber(h.rev),conflict=amount!==null&&archived!==null&&amount!==archived;
-  return {day,amount,close:closeState(s,day),kind:'snapshot',time:retail?retailTime(s):s.at||s.readAt||'time unavailable',count:retail?ydSum(s.stores,'bills'):ydNumber(s.orderCount),units:retail?ydSum(s.stores,'units'):ydNumber(s.items),rows:retail?(s.stores||[]).map(x=>({name:x.name,amount:ydNumber(x.sales),count:ydNumber(x.bills),units:ydNumber(x.units)})):null,conflict,history:h};
+  return {day,amount,close:closeState(s,day),kind:'snapshot',time:retail?(s&&s.figuresReadAt?retailTime({readAt:s.figuresReadAt}):retailTime(s)):s.at||s.readAt||'time unavailable',count:retail?ydSum(s.stores,'bills'):ydNumber(s.orderCount),units:retail?ydSum(s.stores,'units'):ydNumber(s.items),rows:retail?(s.stores||[]).map(x=>({name:x.name,amount:ydNumber(x.sales),count:ydNumber(x.bills),units:ydNumber(x.units)})):null,conflict,history:h};
  }
- if(h)return {day,amount:ydNumber(h.rev),close:closeState(h,day),kind:'history',time:null,count:ydNumber(retail?h.bills:h.orders),units:ydNumber(retail?h.units:h.items),rows:retail&&h.by?Object.entries(h.by).filter(([name])=>!['drj jaipur','drj jaipur pacific'].includes(String(name).toLowerCase())||day>='2026-10-11').map(([name,v])=>({name,amount:ydNumber(v.rev),count:ydNumber(v.bills),units:ydNumber(v.units)})):null,history:h,partial:h.partial===true};
+ if(h)return {day,amount:ydNumber(h.rev),close:closeState(h,day),kind:'history',time:h.readAt?retailTime({readAt:h.readAt}):null,count:ydNumber(retail?h.bills:h.orders),units:ydNumber(retail?h.units:h.items),rows:retail&&h.by?Object.entries(h.by).filter(([name])=>!['drj jaipur','drj jaipur pacific'].includes(String(name).toLowerCase())||day>='2026-10-11').map(([name,v])=>({name,amount:ydNumber(v.rev),count:ydNumber(v.bills),units:ydNumber(v.units)})):null,history:h,partial:h.partial===true};
  return {day,amount:null,kind:'missing',time:null,count:null,units:null,rows:null};
 }
 function yesterdayCard(retail){
