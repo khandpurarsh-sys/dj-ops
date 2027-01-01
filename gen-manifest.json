@@ -1,8 +1,8 @@
 {
- "gen": 2454,
- "publishedAt": "2027-01-01T08:40:55.505Z",
- "plainSha256": "da81a1d5edd582b8ef0b601d3d73725259e5f5cb036e13a6e292462c49e869e8",
- "plainByteLength": 4055793,
+ "gen": 2455,
+ "publishedAt": "2027-01-01T09:01:01.462Z",
+ "plainSha256": "94792d989200b84ff7a4391fd42dbaaa9a9400c0ff490a490987d06e264ef10e",
+ "plainByteLength": 4055798,
  "wireFile": "feed-archive-v2.json",
  "note": "the plaintext these four fields describe is the buffer sealed into the wire row 3 in this same build; a disagreement between this file and the served plain is an alarm, not a rounding difference"
 }
